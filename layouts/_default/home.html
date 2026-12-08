@@ -1,0 +1,30 @@
+{{ define "main" }}
+<section class="container shop-page">
+  <div class="page-heading">
+    <div>
+      <h1>Produkt</h1>
+      <p>Vel det som skal delast ut, og legg det i handlekorga.</p>
+    </div>
+    <span class="product-count">{{ len hugo.Data.produkt.produkt }} produkt</span>
+  </div>
+
+  <div class="product-grid">
+    {{ range hugo.Data.produkt.produkt }}
+    <article class="product-card">
+      {{ with .bilete }}
+      <div class="product-image"><img src="{{ . | relURL }}" alt="" loading="lazy"></div>
+      {{ end }}
+      <div class="product-content">
+        <h2>{{ .namn }}</h2>
+        <p class="product-price">{{ .pris }} kr <span>/ eining</span></p>
+        <button class="add-product" type="button" data-name="{{ .namn }}" data-price="{{ .pris }}">
+          <span>Legg i handlekorga</span>
+          <svg class="added-check" hidden aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg>
+        </button>
+        <span class="add-status sr-only" role="status"></span>
+      </div>
+    </article>
+    {{ end }}
+  </div>
+</section>
+{{ end }}

@@ -1,0 +1,31 @@
+backend:
+  name: git-gateway
+  branch: main
+media_folder: static/bilete
+public_folder: /bilete
+collections:
+  - name: data
+    label: Register
+    files:
+      - name: produkt
+        label: Produkt
+        file: data/produkt.yml
+        fields:
+          - label: Produkt
+            name: produkt
+            widget: list
+            fields:
+              - {label: Namn, name: namn, widget: string}
+              - {label: Pris per eining, name: pris, widget: number, value_type: float, min: 0}
+              - {label: Bilete, name: bilete, widget: image, required: false}
+      - name: personar
+        label: Personar
+        file: data/personar.yml
+        fields:
+          - label: Personar
+            name: personar
+            widget: list
+            fields:
+              - {label: Namn, name: namn, widget: string}
+              - {label: E-post, name: epost, widget: string}
+              - {label: Skyttar-ID, name: skyttarid, widget: string, required: false}

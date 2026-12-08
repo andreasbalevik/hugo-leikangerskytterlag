@@ -1,0 +1,166 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { JSDOM } from 'jsdom';
+
+const script = (await readFile('src/app.js', 'utf8')).replace(
+  "import { getUser, logout } from '@netlify/identity';",
+  "const getUser = async () => ({ email: 'utdelar@example.no' }); const logout = async () => {};",
+);
+
+async function page(path, cart) {
+  const html = await readFile(path, 'utf8');
+  const dom = new JSDOM(html, { url: 'https://example.no/', runScripts: 'outside-only' });
+  if (cart) dom.window.sessionStorage.setItem('handlekorg', cart);
+  dom.window.eval(script);
+  return dom.window;
+}
+
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+test('knappen stadfestar kvar tillegging og blir klar til bruk igjen', async () => {
+  const window = await page('public/index.html');
+  const button = window.document.querySelector('.add-product');
+  const check = button.querySelector('.added-check');
+  assert.equal(check.hasAttribute('hidden'), true);
+  button.click();
+  assert.equal(check.hasAttribute('hidden'), false);
+  assert.match(button.textContent, /Lagt i handlekorga/);
+  assert.equal(window.document.querySelector('#cart-count').classList.contains('cart-updated'), true);
+  assert.match(button.parentElement.querySelector('[role=status]').textContent, /1 i handlekorga/);
+  button.click();
+  assert.equal(window.document.querySelector('#cart-count').textContent, '2');
+  assert.match(button.parentElement.querySelector('[role=status]').textContent, /2 i handlekorga/);
+  await new Promise(resolve => setTimeout(resolve, 1600));
+  assert.equal(check.hasAttribute('hidden'), true);
+  assert.match(button.textContent, /Legg i handlekorga/);
+  window.close();
+});
+
+test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka innsending', async () => {
+  const home = await page('public/index.html');
+  const add = home.document.querySelector('.add-product');
+  add.click(); add.click();
+  assert.equal(home.document.querySelector('#cart-count').textContent, '2');
+  assert.ok(home.document.querySelector('[data-site-header] #cart-link'));
+  assert.equal(home.document.querySelector('#distribution'), null);
+
+  const html = await readFile('public/handlekorg/index.html', 'utf8');
+  const dom = new JSDOM(html, { url: 'https://example.no/', runScripts: 'outside-only' });
+  const window = dom.window;
+  window.document.querySelector('#people').innerHTML = '<span data-name="Ola" data-email="ola@example.no" data-id="123"></span>';
+  window.sessionStorage.setItem('handlekorg', home.sessionStorage.getItem('handlekorg'));
+  window.eval(script);
+  assert.equal(window.document.querySelector('#cart-count').textContent, '2');
+  assert.equal(window.document.querySelector('.cart-quantity').textContent, '2');
+  window.document.querySelector('#cart button:last-child').click();
+  assert.equal(window.document.querySelector('#cart-count').textContent, '3');
+  assert.equal(window.document.querySelector('.cart-quantity').textContent, '3');
+  assert.equal(window.document.activeElement.getAttribute('aria-label'), `Legg til éin ${add.dataset.name}`);
+  window.document.querySelector('#cart button').click();
+  window.document.querySelector('#cart button').click();
+  assert.equal(window.document.querySelector('#cart-count').textContent, '1');
+  assert.equal(window.document.querySelector('.cart-quantity').textContent, '1');
+  window.document.querySelector('#search').value = '123';
+  window.document.querySelector('#search').dispatchEvent(new window.Event('input'));
+  window.document.querySelector('#results button').click();
+  const form = window.document.querySelector('#distribution');
+  window.fetch = async () => ({ ok: false });
+  form.dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+  assert.equal(window.document.querySelector('#cart-count').textContent, '1');
+  assert.match(window.document.querySelector('#status').textContent, /feila/);
+  assert.equal(window.document.querySelector('#status').classList.contains('distribution-success'), false);
+  window.fetch = async (_url, options) => {
+    assert.equal(options.body.get('epost'), 'ola@example.no');
+    assert.equal(JSON.parse(options.body.get('produkt'))[0].tal, 1);
+    return { ok: true };
+  };
+  form.dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+  assert.equal(window.document.querySelector('#cart-count').textContent, '0');
+  assert.equal(window.sessionStorage.getItem('handlekorg'), '[]');
+  const status = window.document.querySelector('#status');
+  assert.match(status.textContent, /Utdelinga til Ola er registrert\. 1 vare ·/);
+  assert.match(status.textContent, /100/);
+  assert.equal(status.classList.contains('distribution-success'), true);
+  home.close(); window.close();
+});
+
+test('søket skil like namn med skyttar-ID og hindrar tvitydige val', async () => {
+  const html = await readFile('public/handlekorg/index.html', 'utf8');
+  const dom = new JSDOM(html, { url: 'https://example.no/', runScripts: 'outside-only' });
+  const window = dom.window;
+  window.document.querySelector('#people').innerHTML = '<span data-name="Ola" data-id="11"></span><span data-name="Ola" data-id="22"></span><span data-name="Kari" data-id=""></span><span data-name="Kari" data-id=""></span>';
+  window.eval(script);
+  const search = window.document.querySelector('#search');
+  search.value = 'ola';
+  search.dispatchEvent(new window.Event('input'));
+  const matches = window.document.querySelectorAll('#results button');
+  assert.equal(matches.length, 2);
+  assert.match(matches[0].textContent, /Skyttar-ID: 11/);
+  matches[1].click();
+  assert.match(window.document.querySelector('#selected').textContent, /Ola – 22/);
+  assert.equal(window.document.activeElement.id, 'change-recipient');
+  window.document.querySelector('#change-recipient').click();
+  assert.equal(window.document.activeElement, search);
+  search.value = 'kari';
+  search.dispatchEvent(new window.Event('input'));
+  assert.equal(window.document.querySelectorAll('#results button:disabled').length, 2);
+  assert.match(window.document.querySelector('#results').textContent, /Kan ikkje skiljast/);
+  search.value = 'ukjend';
+  search.dispatchEvent(new window.Event('input'));
+  assert.match(window.document.querySelector('#search-feedback').textContent, /Ingen treff/);
+  window.close();
+});
+
+test('Andreas kan veljast som mottakar utan skyttar-ID', async () => {
+  const cart = JSON.stringify([['Kuler', { price: 100, quantity: 1 }]]);
+  const window = await page('public/handlekorg/index.html', cart);
+  const search = window.document.querySelector('#search');
+  search.value = 'Andreas Balevik';
+  search.dispatchEvent(new window.Event('input'));
+  window.document.querySelector('#results button').click();
+  let submitted;
+  window.fetch = async (_url, options) => { submitted = options.body; return { ok: true }; };
+  window.document.querySelector('#distribution').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+  assert.equal(submitted.get('mottakar'), 'Andreas Balevik');
+  assert.equal(submitted.get('epost'), 'andreasbalevik@gmail.com');
+  assert.equal(submitted.get('skyttarid'), '');
+  assert.match(window.document.querySelector('#status').textContent, /registrert/);
+  window.close();
+});
+
+test('mottakar og varer kan ikkje endrast medan innsendinga går føre seg', async () => {
+  const cart = JSON.stringify([['Kuler', { price: 100, quantity: 1 }]]);
+  const window = await page('public/handlekorg/index.html', cart);
+  const search = window.document.querySelector('#search');
+  search.value = 'Andreas';
+  search.dispatchEvent(new window.Event('input'));
+  window.document.querySelector('#results button').click();
+  let finish;
+  window.fetch = () => new Promise(resolve => { finish = resolve; });
+  window.document.querySelector('#distribution').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+  assert.equal(search.disabled, true);
+  assert.equal(window.document.querySelector('#change-recipient').disabled, true);
+  assert.equal(window.document.querySelector('#cart button').disabled, true);
+  finish({ ok: false });
+  await tick();
+  assert.equal(search.disabled, false);
+  assert.equal(window.document.querySelector('#change-recipient').disabled, false);
+  assert.equal(window.document.querySelector('#cart button').disabled, false);
+  window.close();
+});
+
+test('produktet blir fjerna når talet går til null', async () => {
+  const cart = JSON.stringify([['Kuler', { price: 100, quantity: 1 }]]);
+  const window = await page('public/handlekorg/index.html', cart);
+  window.document.querySelector('#cart button').click();
+  assert.equal(window.document.querySelector('#cart-count').textContent, '0');
+  assert.equal(window.document.querySelector('#cart').textContent, 'Handlekorga er tom.');
+  assert.equal(window.sessionStorage.getItem('handlekorg'), '[]');
+  assert.equal(window.document.activeElement.id, 'cart-title');
+  window.close();
+});

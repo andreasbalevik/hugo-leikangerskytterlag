@@ -1,0 +1,39 @@
+{{ define "main" }}
+<section class="container checkout-page">
+  <a href="/" class="back-link"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg> Tilbake til produkta</a>
+  <div class="page-heading checkout-heading">
+    <div>
+      <h1 id="cart-title" tabindex="-1">Handlekorg</h1>
+      <p>Sjå over varene og vel kven dei skal delast ut til.</p>
+    </div>
+  </div>
+
+  <div class="checkout-layout">
+    <section class="checkout-section" aria-labelledby="items-title">
+      <h2 id="items-title">Varer</h2>
+      <div id="cart" class="cart-list"></div>
+      <p id="total" class="cart-total"></p>
+    </section>
+
+    <div class="checkout-recipient">
+      <section aria-labelledby="recipient-title">
+        <h2 id="recipient-title">Mottakar</h2>
+        <p class="checkout-hint">Finn skyttaren ved å søkje etter namn eller skyttar-ID.</p>
+        <label for="search">Namn eller skyttar-ID</label>
+        <input id="search" type="search" autocomplete="off" placeholder="Søk etter mottakar" aria-describedby="search-feedback">
+        <p id="search-feedback" role="status"></p>
+        <ul id="results" aria-label="Søkeresultat"></ul>
+        <p id="selected" aria-live="polite"></p>
+        <button id="change-recipient" type="button" hidden>Endre mottakar</button>
+      </section>
+      <form id="distribution" name="utdeling" method="POST" data-netlify="true">
+        <input type="hidden" name="form-name" value="utdeling">
+        <input type="hidden" name="mottakar"><input type="hidden" name="epost"><input type="hidden" name="skyttarid"><input type="hidden" name="produkt"><input type="hidden" name="total"><input type="hidden" name="utdelar">
+        <button type="submit">Registrer utdeling</button>
+        <p id="status" role="status"></p>
+      </form>
+    </div>
+  </div>
+  <div id="people" hidden>{{ range hugo.Data.personar.personar }}<span data-name="{{ .namn }}" data-email="{{ .epost }}" data-id="{{ .skyttarid }}"></span>{{ end }}</div>
+</section>
+{{ end }}
