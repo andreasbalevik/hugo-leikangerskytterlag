@@ -3,6 +3,11 @@ languageCode = 'nn'
 defaultContentLanguage = 'nn'
 title = 'Leikanger skyttarlag'
 theme = 'balevikit-tailwindcss-hugo-theme'
+disableKinds = ['sitemap']
+
+[[cascade]]
+  [cascade.params]
+    robots = 'noindex, nofollow, noarchive'
 
 [params.design]
   dominant = '#F7F8FA'
