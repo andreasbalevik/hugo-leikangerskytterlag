@@ -27,5 +27,5 @@ collections:
             widget: list
             fields:
               - {label: Namn, name: namn, widget: string}
-              - {label: E-post, name: epost, widget: string}
+              - {label: E-post, name: epost, widget: string, pattern: ['^[^\s@]+@[^\s@]+\.[^\s@]+$', 'Skriv ei gyldig e-postadresse.']}
               - {label: Skyttar-ID, name: skyttarid, widget: string, required: false}

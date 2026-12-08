@@ -4,6 +4,12 @@ defaultContentLanguage = 'nn'
 title = 'Leikanger skyttarlag'
 theme = 'balevikit-tailwindcss-hugo-theme'
 
+[params.design]
+  dominant = '#F7F8FA'
+  surface = '#EFF1F3'
+  secondary = '#252B32'
+  accent = '#343E49'
+
 [build]
   [build.buildStats]
     enable = true

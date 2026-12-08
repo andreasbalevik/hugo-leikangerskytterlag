@@ -12,6 +12,7 @@
     <section class="checkout-section" aria-labelledby="items-title">
       <h2 id="items-title">Varer</h2>
       <div id="cart" class="cart-list"></div>
+      <p id="cart-feedback" role="status"></p>
       <p id="total" class="cart-total"></p>
     </section>
 
@@ -20,7 +21,8 @@
         <h2 id="recipient-title">Mottakar</h2>
         <p class="checkout-hint">Finn skyttaren ved å søkje etter namn eller skyttar-ID.</p>
         <label for="search">Namn eller skyttar-ID</label>
-        <input id="search" type="search" autocomplete="off" placeholder="Søk etter mottakar" aria-describedby="search-feedback">
+        <input id="search" type="search" autocomplete="off" placeholder="Søk etter mottakar" aria-describedby="search-error search-feedback">
+        <p id="search-error"></p>
         <p id="search-feedback" role="status"></p>
         <ul id="results" aria-label="Søkeresultat"></ul>
         <p id="selected" aria-live="polite"></p>
