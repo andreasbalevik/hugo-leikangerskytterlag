@@ -1,8 +1,11 @@
 import { getUser } from '@netlify/identity';
-import ExcelJS from 'exceljs';
 
 const apiBase = 'https://api.netlify.com/api/v1';
 const formName = 'utdeling';
+// sv-SE gir YYYY-MM-DD, så datocella vert eintydig same kva nettlesaren viser
+const osloDateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo', year: 'numeric', month: '2-digit', day: '2-digit' });
+// Skjema-IDen for eit område endrar seg ikkje; cachen lever så lenge instansen er varm.
+const formIdBySite = new Map();
 const productDataMessage = 'Ei innsending har ugyldig produktdata, så utdelingane kan ikkje reknast ut. Meld frå til administratoren.';
 
 export default async function exportDistribution(req, context) {
@@ -117,6 +120,9 @@ function datedSubmissions(submissions, year) {
 }
 
 export async function buildWorkbook(rows, year) {
+  // ExcelJS er tungt (megabyte) og trengst berre ved nedlasting; last det først då,
+  // så JSON-loggen held kaldstarten liten.
+  const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet(`Utdeling ${year}`);
   sheet.columns = columnDefinitions();
@@ -141,10 +147,16 @@ async function fetchSubmissions(siteId, token) {
 }
 
 async function fetchForm(siteId, token) {
+  const cachedId = formIdBySite.get(siteId);
+
+  if (cachedId) return { id: cachedId };
+
   const { body: forms } = await fetchJson(`${apiBase}/sites/${siteId}/forms`, token);
   const form = forms.find(candidate => candidate.name === formName);
 
   if (!form) throw new Error(`Fann ikkje skjemaet ${formName}`);
+
+  formIdBySite.set(siteId, form.id);
 
   return form;
 }
@@ -192,8 +204,7 @@ function osloDate(value) {
   const timestamp = new Date(value);
   if (Number.isNaN(timestamp.getTime())) return null;
 
-  // sv-SE gir YYYY-MM-DD, så datocella vert eintydig same kva nettlesaren viser
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(timestamp);
+  return osloDateFormat.format(timestamp);
 }
 
 function roundToOre(amount) {

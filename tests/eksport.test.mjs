@@ -45,7 +45,7 @@ function useNetlifyRuntime({ signedIn = true, roles = ['medlem'], formFound = tr
     requests.push(String(url));
     const { origin, pathname, searchParams } = new URL(url);
     if (pathname === '/.netlify/identity/user') return Response.json({ id: 'user-1', email: 'medlem@example.no', app_metadata: { roles } });
-    if (pathname === '/api/v1/sites/site-1/forms') return Response.json(formFound ? [{ id: 'form-1', name: 'utdeling' }] : []);
+    if (/^\/api\/v1\/sites\/[^/]+\/forms$/.test(pathname)) return Response.json(formFound ? [{ id: 'form-1', name: 'utdeling' }] : []);
     if (pathname === '/api/v1/forms/form-1/submissions') {
       const page = Number(searchParams.get('page') ?? 1);
       const headers = submissionPages[page] ? { link: `<${origin}${pathname}?per_page=100&page=${page + 1}>; rel="next"` } : undefined;
@@ -221,10 +221,26 @@ test('tek med innsendingar frå alle sider i Forms-API-et', async t => {
   assert.deepEqual([sheet.getRow(2).getCell(1).value, sheet.getRow(4).getCell(1).value], ['Olav Skarsbø', 'Andreas Balevik']);
 });
 
+test('hentar skjemaet berre éin gong per område, men innsendingane kvar gong', async t => {
+  const runtime = useNetlifyRuntime();
+  t.after(runtime.restore);
+  // Eigen site-ID så cachen frå andre testar ikkje tel med.
+  const cacheContext = { site: { id: 'site-cache-test' } };
+
+  const first = await exportDistribution(exportRequest('year=2026&format=json'), cacheContext);
+  const second = await exportDistribution(exportRequest('year=2026&format=json'), cacheContext);
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(runtime.requests.filter(url => url.includes('/sites/site-cache-test/forms')).length, 1);
+  assert.equal(runtime.requests.filter(url => url.includes('/forms/form-1/submissions')).length, 2);
+});
+
 test('svarar med feilmelding når skjemaet ikkje finst', async t => {
   t.after(useNetlifyRuntime({ formFound: false }).restore);
 
-  const response = await exportDistribution(exportRequest('year=2026'), handlerContext);
+  // Eigen site-ID; site-1 sin skjema-ID kan alt liggje i cachen frå tidlegare testar.
+  const response = await exportDistribution(exportRequest('year=2026'), { site: { id: 'site-utan-skjema' } });
 
   assert.equal(response.status, 502);
   assert.match(await response.text(), /Kunne ikkje hente utdelingar/);
