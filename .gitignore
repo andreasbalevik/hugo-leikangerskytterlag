@@ -4,4 +4,5 @@ resources/_gen/
 hugo_stats.json
 .hugo_build.lock
 static/app.js
+static/logg.js
 static/login/login.js

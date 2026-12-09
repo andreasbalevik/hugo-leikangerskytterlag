@@ -2,8 +2,8 @@
   "name": "leikanger-skyttarlag",
   "private": true,
   "scripts": {
-    "dev": "esbuild src/login.js --bundle --format=esm --outfile=static/login/login.js && esbuild src/app.js --bundle --format=esm --outfile=static/app.js && hugo server --disableFastRender",
-    "build": "esbuild src/login.js --bundle --format=esm --outfile=static/login/login.js && esbuild src/app.js --bundle --format=esm --outfile=static/app.js && hugo --minify",
+    "dev": "esbuild src/login.js --bundle --format=esm --outfile=static/login/login.js && esbuild src/app.js --bundle --format=esm --outfile=static/app.js && esbuild src/logg.js --bundle --format=esm --outfile=static/logg.js && hugo server --disableFastRender",
+    "build": "esbuild src/login.js --bundle --format=esm --outfile=static/login/login.js && esbuild src/app.js --bundle --format=esm --outfile=static/app.js && esbuild src/logg.js --bundle --format=esm --outfile=static/logg.js && hugo --minify",
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "devDependencies": {

@@ -18,7 +18,7 @@ collections:
             widget: list
             fields:
               - {label: Namn, name: namn, widget: string}
-              - {label: Kategori, name: kategori, widget: string}
+              - {label: Kategori, name: kategori, widget: select, options: ['Kaliber .22', 'Tennhetter', 'Krutt', 'Kuler (spissar)', 'Ferdiglada patroner']}
               - {label: Priseining, name: eining, widget: select, options: ['stk', 'kg'], default: 'stk'}
               - {label: Pris inkl. mva per eining, name: pris, widget: number, value_type: float, min: 0, step: 0.01, required: false}
               - {label: Varelager (tal på lager), name: lager, widget: number, value_type: int, min: 0, required: false, hint: 'Tal einingar på lager. Tomt felt blir vist som 0.'}

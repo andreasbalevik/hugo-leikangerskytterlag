@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
-import exportDistribution, { buildRows, buildWorkbook, hasMemberAccess, parseYear } from '../netlify/functions/eksport.mts';
+import exportDistribution, { buildLog, buildRows, buildWorkbook, hasMemberAccess, parseYear } from '../netlify/functions/eksport.mts';
 
 const siteUrl = 'https://leikanger.example/';
 const handlerContext = { site: { id: 'site-1' } };
@@ -12,6 +12,7 @@ const submissions = [
     created_at: '2026-03-04T09:15:00.000Z',
     data: {
       mottakar: 'Andreas Balevik',
+      skyttarid: '42',
       utdelar: 'medlem@example.no',
       produkt: JSON.stringify([
         { namn: 'Kuler 6.5x55', pris: 100, eining: 'stk', tal: 1 },
@@ -34,12 +35,14 @@ const submissions = [
 function useNetlifyRuntime({ signedIn = true, roles = ['medlem'], formFound = true, submissionPages = [submissions] } = {}) {
   const realNetlify = globalThis.Netlify;
   const realFetch = globalThis.fetch;
+  const requests = [];
 
   globalThis.Netlify = {
     context: { url: siteUrl, cookies: { get: name => (signedIn && name === 'nf_jwt' ? sessionToken() : null) } },
     env: { get: () => 'api-token' },
   };
   globalThis.fetch = async url => {
+    requests.push(String(url));
     const { origin, pathname, searchParams } = new URL(url);
     if (pathname === '/.netlify/identity/user') return Response.json({ id: 'user-1', email: 'medlem@example.no', app_metadata: { roles } });
     if (pathname === '/api/v1/sites/site-1/forms') return Response.json(formFound ? [{ id: 'form-1', name: 'utdeling' }] : []);
@@ -52,9 +55,12 @@ function useNetlifyRuntime({ signedIn = true, roles = ['medlem'], formFound = tr
     throw new Error(`Uventa førespurnad i testen: ${url}`);
   };
 
-  return () => {
-    globalThis.Netlify = realNetlify;
-    globalThis.fetch = realFetch;
+  return {
+    restore: () => {
+      globalThis.Netlify = realNetlify;
+      globalThis.fetch = realFetch;
+    },
+    requests,
   };
 }
 
@@ -123,33 +129,77 @@ test('skriv regnearket med kolonnane og verdiane frå radene', async () => {
   assert.deepEqual(sheet.getRow(2).values.slice(1), ['Andreas Balevik', new Date('2026-03-04T00:00:00.000Z'), 'Kuler 6.5x55', 1, 100, 100, 'medlem@example.no']);
 });
 
-test('nektar nedlasting utan innlogging', async t => {
-  t.after(useNetlifyRuntime({ signedIn: false }));
+test('byggjer éi loggrad per utdeling, med produkta og summen, nyaste først', () => {
+  const log = buildLog(submissions, 2026);
+
+  assert.deepEqual(log.map(delivery => [delivery.date, delivery.shooter, delivery.shooterId, delivery.total]), [
+    ['2026-03-04', 'Andreas Balevik', '42', 300],
+    ['2026-01-01', 'Olav Skarsbø', '', 9.31],
+  ]);
+  assert.deepEqual(log[0].products, [
+    { namn: 'Kuler 6.5x55', quantity: 1, unit: 'stk', unitPrice: 100, price: 100 },
+    { namn: 'Krutt N19', quantity: 2, unit: 'kg', unitPrice: 100, price: 200 },
+  ]);
+  assert.equal(log[1].handedOutBy, 'medlem@example.no');
+});
+
+test('svarar med loggen som JSON når format=json', async t => {
+  t.after(useNetlifyRuntime().restore);
+
+  const response = await exportDistribution(exportRequest('year=2026&format=json'), handlerContext);
+  const body = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /application\/json/);
+  assert.equal(response.headers.get('content-disposition'), null);
+  assert.equal(body.year, 2026);
+  assert.deepEqual(body.deliveries.map(delivery => delivery.shooter), ['Andreas Balevik', 'Olav Skarsbø']);
+});
+
+test('nektar JSON-loggen utan innlogging og rører ikkje utdelingsdata', async t => {
+  const runtime = useNetlifyRuntime({ signedIn: false });
+  t.after(runtime.restore);
+
+  const response = await exportDistribution(exportRequest('year=2026&format=json'), handlerContext);
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(runtime.requests, []);
+});
+
+test('nektar nedlasting utan innlogging og rører ikkje utdelingsdata', async t => {
+  const runtime = useNetlifyRuntime({ signedIn: false });
+  t.after(runtime.restore);
 
   const response = await exportDistribution(exportRequest('year=2026'), handlerContext);
 
   assert.equal(response.status, 401);
+  assert.deepEqual(runtime.requests, []);
+  assert.equal((await response.text()).includes('Balevik'), false);
 });
 
 test('nektar nedlasting for brukar utan medlemsrolle', async t => {
-  t.after(useNetlifyRuntime({ roles: ['admin'] }));
+  const runtime = useNetlifyRuntime({ roles: ['admin'] });
+  t.after(runtime.restore);
 
   const response = await exportDistribution(exportRequest('year=2026'), handlerContext);
 
   assert.equal(response.status, 403);
   assert.equal((await response.text()).includes('Balevik'), false);
+  assert.deepEqual(runtime.requests.filter(url => url.includes('api.netlify.com')), []);
 });
 
 test('nektar nedlasting for ugyldig årstal', async t => {
-  t.after(useNetlifyRuntime());
+  const runtime = useNetlifyRuntime();
+  t.after(runtime.restore);
 
   const response = await exportDistribution(exportRequest('year=2026-03'), handlerContext);
 
   assert.equal(response.status, 400);
+  assert.deepEqual(runtime.requests.filter(url => url.includes('api.netlify.com')), []);
 });
 
 test('lastar ned regnearket for det valde året', async t => {
-  t.after(useNetlifyRuntime());
+  t.after(useNetlifyRuntime().restore);
 
   const response = await exportDistribution(exportRequest('year=2026'), handlerContext);
   const sheet = await readSheet(response);
@@ -161,7 +211,7 @@ test('lastar ned regnearket for det valde året', async t => {
 });
 
 test('tek med innsendingar frå alle sider i Forms-API-et', async t => {
-  t.after(useNetlifyRuntime({ submissionPages: [[submissions[0]], [submissions[1]]] }));
+  t.after(useNetlifyRuntime({ submissionPages: [[submissions[0]], [submissions[1]]] }).restore);
 
   const response = await exportDistribution(exportRequest('year=2026'), handlerContext);
   const sheet = await readSheet(response);
@@ -172,7 +222,7 @@ test('tek med innsendingar frå alle sider i Forms-API-et', async t => {
 });
 
 test('svarar med feilmelding når skjemaet ikkje finst', async t => {
-  t.after(useNetlifyRuntime({ formFound: false }));
+  t.after(useNetlifyRuntime({ formFound: false }).restore);
 
   const response = await exportDistribution(exportRequest('year=2026'), handlerContext);
 

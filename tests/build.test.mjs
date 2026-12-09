@@ -15,10 +15,18 @@ test('tilgangsreglane krev medlemsrolle for alle andre stiar enn innlogginga', a
   assert.match(config, /Cache-Control = "private, no-store"/);
 });
 
+test('berre innloggingssida slepp gjennom før medlemsporten', async () => {
+  const config = await readFile('netlify.toml', 'utf8');
+  const rules = config.split('[[redirects]]').slice(1);
+  const gate = rules.findIndex(rule => rule.includes('Role = ["medlem"]'));
+  const ungated = rules.slice(0, gate).map(rule => rule.match(/from = "[^"]+"/)[0]);
+  assert.deepEqual(ungated, ['from = "/login/*"']);
+});
+
 test('alle sidene ber søkjemotorar om ikkje å indeksere', async () => {
   const config = await readFile('netlify.toml', 'utf8');
   assert.match(config, /X-Robots-Tag = "noindex, nofollow, noarchive"/);
-  for (const path of ['public/index.html', 'public/handlekorg/index.html', 'public/eksport/index.html', 'public/404.html', 'public/login/index.html', 'public/admin/index.html']) {
+  for (const path of ['public/index.html', 'public/handlekorg/index.html', 'public/eksport/index.html', 'public/logg/index.html', 'public/404.html', 'public/login/index.html', 'public/admin/index.html']) {
     const html = await readFile(path, 'utf8');
     const dom = new JSDOM(html);
     const tags = [...dom.window.document.querySelectorAll('meta[name="robots"]')];
@@ -69,7 +77,7 @@ test('logoen er tilgjengeleg på innlogging og i toppteksten', async () => {
 });
 
 test('kontaktinformasjon til administrator er berre i footeren på verna sider', async () => {
-  for (const path of ['public/index.html', 'public/handlekorg/index.html', 'public/eksport/index.html']) {
+  for (const path of ['public/index.html', 'public/handlekorg/index.html', 'public/eksport/index.html', 'public/logg/index.html']) {
     const dom = new JSDOM(await readFile(path, 'utf8'));
     const footer = dom.window.document.querySelector('footer');
     assert.ok(footer.textContent.includes('Administrator'));
@@ -93,6 +101,20 @@ test('eksportsida ligg i footeren og hentar regnearket for valt år', async () =
   assert.equal(form.getAttribute('method'), 'get');
   assert.ok(form.querySelector('input[name="year"][required]'));
   assert.ok(document.querySelector('footer a[href="/eksport/"]'));
+  assert.ok(document.querySelector('a[href="/logg/"]'));
+  dom.window.close();
+});
+
+test('loggsida ligg i footeren, har eige årstal og hentar loggen som JSON', async () => {
+  const dom = new JSDOM(await readFile('public/logg/index.html', 'utf8'));
+  const document = dom.window.document;
+  const form = document.querySelector('#logg');
+  assert.equal(form.getAttribute('action'), '/logg/');
+  assert.equal(form.getAttribute('method'), 'get');
+  assert.ok(form.querySelector('input[name="year"][required]'));
+  assert.ok(document.querySelector('footer a[href="/logg/"]'));
+  assert.ok(document.querySelector('script[src="/logg.js"]'));
+  assert.ok(document.querySelector('thead th'));
   dom.window.close();
 });
 
@@ -151,7 +173,7 @@ test('produkt i kvar kategori er sorterte etter pris, med manglande pris til slu
 test('skjemaet oppgir felta Zapier treng', async () => {
   const html = await readFile('public/handlekorg/index.html', 'utf8');
   assert.match(html, /name=utdeling/);
-  for (const field of ['mottakar', 'epost', 'skyttarid', 'fodselsdato', 'produkt', 'total', 'utdelar']) {
+  for (const field of ['mottakar', 'epost', 'skyttarid', 'fodselsdato', 'produkt', 'produkttekst', 'total', 'utdelar']) {
     assert.ok(html.includes(`name=${field}`), `manglar ${field}`);
   }
 });
@@ -201,4 +223,13 @@ test('CMS-en krev fødselsdato og lèt varelager bli registrert per produkt', as
 test('CMS-en viser ikkje førehandsvising for innhaldet', async () => {
   const config = await readFile('static/admin/config.yml', 'utf8');
   assert.match(config, /editor:\n\s+preview: false/);
+});
+
+test('kategorivalet i CMS-et er ei liste over kategoriane som er i bruk', async () => {
+  const config = await readFile('static/admin/config.yml', 'utf8');
+  const options = config.match(/name: kategori, widget: select, options: \[(.*)\]/)[1];
+  const selectable = options.split(/',\s*'/).map(option => option.replace(/^'|'$/g, ''));
+  const products = await readFile('data/produkt.yml', 'utf8');
+  const used = [...new Set([...products.matchAll(/^\s+kategori: (.+)$/gm)].map(match => match[1].trim().replace(/^['"]|['"]$/g, '')))];
+  assert.deepEqual(selectable.slice().sort(), used.sort());
 });

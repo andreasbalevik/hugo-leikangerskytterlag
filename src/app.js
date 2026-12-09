@@ -264,7 +264,10 @@ if (form) {
     try {
       const user = await getUser();
       if (!user) throw new Error('unauthorized');
-      const fields = new URLSearchParams({ 'form-name': 'utdeling', mottakar: selected.name, epost: selected.email, skyttarid: selected.id || '', fodselsdato: selected.fodselsdato || '', produkt: JSON.stringify([...cart].map(([namn, item]) => ({ namn, pris: item.price, eining: item.unit || 'stk', tal: item.quantity }))), total: String(cartTotal()), utdelar: user.email || user.id });
+      const products = [...cart].map(([namn, item]) => ({ namn, pris: item.price, eining: item.unit || 'stk', tal: item.quantity }));
+      // Lesbar variant av produkta: JSON-en ovanfor er for eksporten, denne er for varsel-e-post.
+      const productText = products.map(({ namn, pris, eining, tal }) => `${namn}: ${tal} ${eining} × ${money(pris)} = ${money(pris * tal)}`).join('; ');
+      const fields = new URLSearchParams({ 'form-name': 'utdeling', mottakar: selected.name, epost: selected.email, skyttarid: selected.id || '', fodselsdato: selected.fodselsdato || '', produkt: JSON.stringify(products), produkttekst: productText, total: String(cartTotal()), utdelar: user.email || user.id });
       const response = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fields });
       if (!response.ok) throw new Error('submission failed');
       const count = cart.size;

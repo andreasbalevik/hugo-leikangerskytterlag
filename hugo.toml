@@ -18,6 +18,9 @@ disableKinds = ['sitemap']
   [[params.footer.columns.links]]
     label = 'Eksport til Excel'
     url = '/eksport/'
+  [[params.footer.columns.links]]
+    label = 'Logg'
+    url = '/logg/'
 
 [[params.footer.columns]]
   title = 'Administrator'

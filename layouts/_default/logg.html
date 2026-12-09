@@ -1,0 +1,35 @@
+{{ define "main" }}
+<section class="container logg-page">
+  <div class="page-heading">
+    <div>
+      <h1>Logg</h1>
+      <p>Alle utdelingar for eitt år, nyaste først.</p>
+    </div>
+  </div>
+
+  <form id="logg" class="logg-panel" action="/logg/" method="get">
+    <label for="logg-year">År</label>
+    <input id="logg-year" name="year" type="number" inputmode="numeric" min="2000" max="2100" step="1" value="{{ now.Year }}" required aria-describedby="logg-hint">
+    <p id="logg-hint" class="checkout-hint">Éi rad per utdeling, med produkta og summen. Treng du regneark i staden, ligg det på <a href="/eksport/">Eksport</a>.</p>
+    <button type="submit">Vis loggen</button>
+  </form>
+
+  <p id="logg-status" class="logg-status" role="status">Hentar utdelingar …</p>
+  <div class="logg-scroll">
+    <table id="logg-table" class="logg-table" hidden>
+      <thead>
+        <tr>
+          <th scope="col">Dato</th>
+          <th scope="col">Skyttar</th>
+          <th scope="col">Produkt</th>
+          <th scope="col" class="num">Sum</th>
+          <th scope="col">Utdelar</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+      <tfoot></tfoot>
+    </table>
+  </div>
+  <script type="module" src="/logg.js"></script>
+</section>
+{{ end }}

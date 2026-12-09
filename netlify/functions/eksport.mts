@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 
 const apiBase = 'https://api.netlify.com/api/v1';
 const formName = 'utdeling';
+const productDataMessage = 'Ei innsending har ugyldig produktdata, så utdelingane kan ikkje reknast ut. Meld frå til administratoren.';
 
 export default async function exportDistribution(req, context) {
   const user = await getUser();
@@ -10,7 +11,8 @@ export default async function exportDistribution(req, context) {
   if (!user) return textResponse('Logg inn for å laste ned utdelingar.', 401);
   if (!hasMemberAccess(user)) return textResponse('Kontoen manglar tilgang til utdelingar.', 403);
 
-  const year = parseYear(new URL(req.url).searchParams.get('year'));
+  const url = new URL(req.url);
+  const year = parseYear(url.searchParams.get('year'));
   if (year === null) return textResponse('Oppgi eit årstal mellom 2000 og 2100, til dømes ?year=2026.', 400);
 
   const token = Netlify.env.get('NETLIFY_API_TOKEN');
@@ -24,12 +26,21 @@ export default async function exportDistribution(req, context) {
     return textResponse('Kunne ikkje hente utdelingar frå Netlify. Prøv att seinare.', 502);
   }
 
+  if (url.searchParams.get('format') === 'json') {
+    try {
+      return jsonResponse(buildLog(submissions, year), year);
+    } catch (error) {
+      console.error('Kunne ikkje byggje loggen', error);
+      return textResponse(productDataMessage, 500);
+    }
+  }
+
   let file;
   try {
     file = await buildWorkbook(buildRows(submissions, year), year);
   } catch (error) {
     console.error('Kunne ikkje byggje eksporten', error);
-    return textResponse('Ei innsending har ugyldig produktdata, så utdelingane kan ikkje reknast ut. Meld frå til administratoren.', 500);
+    return textResponse(productDataMessage, 500);
   }
 
   return new Response(file, {
@@ -56,11 +67,8 @@ export function parseYear(value) {
 export function buildRows(submissions, year) {
   const rows = [];
 
-  for (const submission of submissions) {
-    const date = osloDate(submission?.created_at);
-    if (!date || !date.startsWith(`${year}-`)) continue;
-
-    for (const line of readProductLines(submission)) {
+  for (const { submission, date, products } of datedSubmissions(submissions, year)) {
+    for (const line of products) {
       rows.push({
         shooter: String(submission.data?.mottakar ?? ''),
         date,
@@ -74,6 +82,38 @@ export function buildRows(submissions, year) {
   }
 
   return rows.sort((first, second) => first.date.localeCompare(second.date));
+}
+
+export function buildLog(submissions, year) {
+  return datedSubmissions(submissions, year)
+    .map(({ submission, date, products }) => ({
+      date,
+      shooter: String(submission.data?.mottakar ?? ''),
+      shooterId: String(submission.data?.skyttarid ?? ''),
+      handedOutBy: String(submission.data?.utdelar ?? ''),
+      products: products.map(line => ({
+        namn: String(line.namn ?? ''),
+        quantity: line.tal,
+        unit: String(line.eining ?? 'stk'),
+        unitPrice: line.pris,
+        price: roundToOre(line.pris * line.tal),
+      })),
+      total: roundToOre(products.reduce((sum, line) => sum + line.pris * line.tal, 0)),
+    }))
+    .sort((first, second) => second.date.localeCompare(first.date));
+}
+
+function datedSubmissions(submissions, year) {
+  const dated = [];
+
+  for (const submission of submissions) {
+    const date = osloDate(submission?.created_at);
+    if (!date || !date.startsWith(`${year}-`)) continue;
+
+    dated.push({ submission, date, products: readProductLines(submission) });
+  }
+
+  return dated;
 }
 
 export async function buildWorkbook(rows, year) {
@@ -144,7 +184,7 @@ function readProductLines(submission) {
       throw new Error(`Ugyldig produktlinje i ${reference}`);
     }
 
-    return { namn: line.namn, tal: quantity, pris: unitPrice };
+    return { namn: line.namn, tal: quantity, pris: unitPrice, eining: line.eining };
   });
 }
 
@@ -170,6 +210,12 @@ function columnDefinitions() {
     { header: 'Pris', key: 'price', width: 12, style: { numFmt: '#,##0.00' } },
     { header: 'Utdelar', key: 'handedOutBy', width: 24 },
   ];
+}
+
+function jsonResponse(deliveries, year) {
+  return new Response(JSON.stringify({ year, deliveries }), {
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+  });
 }
 
 function textResponse(message, status) {

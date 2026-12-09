@@ -163,6 +163,8 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
     assert.equal(options.body.get('epost'), 'ola@example.no');
     assert.equal(options.body.get('fodselsdato'), '1990-01-01');
     assert.equal(JSON.parse(options.body.get('produkt'))[0].tal, 1);
+    const nok = amount => new Intl.NumberFormat('nn-NO', { style: 'currency', currency: 'NOK' }).format(amount);
+    assert.equal(options.body.get('produkttekst'), `${add.dataset.name}: 1 ${add.dataset.unit} × ${nok(Number(add.dataset.price))} = ${nok(Number(add.dataset.price))}`);
     return { ok: true };
   };
   form.dispatchEvent(new window.Event('submit', { cancelable: true }));
