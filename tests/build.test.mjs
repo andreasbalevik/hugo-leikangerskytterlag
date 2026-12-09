@@ -145,23 +145,34 @@ test('skjemaet oppgir felta Zapier treng', async () => {
   }
 });
 
-test('prislista viser varelager når det er registrert', async () => {
+test('prislista viser lager, prisjustering og varetelling nederst i kortet', async () => {
   const path = 'data/produkt.yml';
   const original = await readFile(path, 'utf8');
   const destination = await mkdtemp(join(tmpdir(), 'leikanger-lager-'));
   try {
-    assert.equal(/^\s+lager:/m.test(original), false, 'testen krev at lager ikkje er sett i data/produkt.yml');
-    const setStock = (yaml, name, amount) => yaml.replace(
+    assert.equal(/^\s+(lager|varetelling):/m.test(original), false, 'testen krev at lager og varetelling ikkje er sette i data/produkt.yml');
+    const addField = (yaml, name, line) => yaml.replace(
       new RegExp(`^( *- namn: "?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"?)$`, 'm'),
-      `$1\n    lager: ${amount}`);
-    await writeFile(path, setStock(setStock(original, 'Geco 22LR', 12), 'Norma TAC-22', 0));
+      `$1\n    ${line}`);
+    const setStock = (yaml, name, amount) => addField(yaml, name, `lager: ${amount}`);
+    await writeFile(path, addField(setStock(setStock(original, 'Geco 22LR', 12), 'Norma TAC-22', 0), 'Geco 22LR', 'varetelling: 01.02.2026'));
     execFileSync('hugo', ['--minify', '--destination', destination], { stdio: 'pipe' });
     const dom = new JSDOM(await readFile(join(destination, 'index.html'), 'utf8'));
     const cards = [...dom.window.document.querySelectorAll('.product-card')];
-    const stock = name => cards.find(card => card.querySelector('h3').textContent === name).querySelector('.product-stock');
-    assert.match(stock('Geco 22LR').textContent, /På lager: 12 stk/);
-    assert.match(stock('Norma TAC-22').textContent, /På lager: 0 stk/);
-    assert.equal(stock('Norma Match (Tidl. Norma 2)'), null);
+    const card = name => cards.find(card => card.querySelector('h3').textContent === name);
+    const stock = name => card(name).querySelector('.product-stock');
+    const meta = name => card(name).querySelector('.product-meta');
+    assert.equal(cards.length, [...cards].filter(card => card.querySelector('.product-stock')).length, 'alle kort skal vise lager');
+    assert.match(stock('Geco 22LR').textContent, /12 stk på lager/);
+    assert.equal(stock('Geco 22LR').classList.contains('is-out'), false);
+    assert.match(stock('Norma TAC-22').textContent, /0 stk på lager/);
+    assert.equal(stock('Norma TAC-22').classList.contains('is-out'), true);
+    assert.match(stock('Norma Match (Tidl. Norma 2)').textContent, /0 stk på lager/);
+    assert.equal(stock('Norma Match (Tidl. Norma 2)').classList.contains('is-out'), true);
+    assert.match(meta('Geco 22LR').textContent, /Pris justert: 25\.03\.2026/);
+    assert.match(meta('Geco 22LR').textContent, /Varetelling: 01\.02\.2026/);
+    assert.equal(meta('RWS 5333'), null, 'kort utan pris og datoar skal ikkje ha fot');
+    assert.ok(card('Geco 22LR').querySelector('.product-content').compareDocumentPosition(meta('Geco 22LR')) & 4, 'datoane skal stå nederst i kortet');
     dom.window.close();
   } finally {
     await writeFile(path, original);
@@ -173,4 +184,5 @@ test('CMS-en krev fødselsdato og lèt varelager bli registrert per produkt', as
   const config = await readFile('static/admin/config.yml', 'utf8');
   assert.match(config, /name: fodselsdato, widget: date, required: true/);
   assert.match(config, /name: lager, widget: number, value_type: int, min: 0, required: false/);
+  assert.match(config, /name: varetelling, widget: string, required: false/);
 });

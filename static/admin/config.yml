@@ -19,8 +19,9 @@ collections:
               - {label: Kategori, name: kategori, widget: string}
               - {label: Priseining, name: eining, widget: select, options: ['stk', 'kg'], default: 'stk'}
               - {label: Pris inkl. mva per eining, name: pris, widget: number, value_type: float, min: 0, step: 0.01, required: false}
-              - {label: Varelager (tal på lager), name: lager, widget: number, value_type: int, min: 0, required: false, hint: 'Tal einingar på lager. Tomt felt = ikkje registrert.'}
-              - {label: Sist justert, name: sist_justert, widget: string, required: false, hint: 'Dato (DD.MM.ÅÅÅÅ) eller årstal'}
+              - {label: Varelager (tal på lager), name: lager, widget: number, value_type: int, min: 0, required: false, hint: 'Tal einingar på lager. Tomt felt blir vist som 0.'}
+              - {label: Pris justert, name: sist_justert, widget: string, required: false, hint: 'Dato (DD.MM.ÅÅÅÅ) eller årstal'}
+              - {label: Varetelling, name: varetelling, widget: string, required: false, hint: 'Dato (DD.MM.ÅÅÅÅ) for siste varetelling'}
       - name: personar
         label: Personar
         file: data/personar.yml

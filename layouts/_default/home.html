@@ -27,10 +27,12 @@
           {{ if ne .pris nil }}
           <p class="product-price">{{ lang.FormatNumber 2 .pris }} kr <span>/ {{ .eining }} inkl. mva</span></p>
           {{ else }}
-          <p class="product-price">Pris manglar</p>
+          <p class="product-price is-missing">Pris manglar</p>
           {{ end }}
-          {{ with .sist_justert }}<p class="price-adjusted">Sist justert: {{ . }}</p>{{ end }}
-          {{ if ne .lager nil }}<p class="product-stock">På lager: {{ .lager }} {{ .eining }}</p>{{ end }}
+          {{ $lager := 0 }}{{ if ne .lager nil }}{{ $lager = .lager }}{{ end }}
+          <p class="product-stock{{ if eq $lager 0 }} is-out{{ end }}">
+            <span class="stock-dot" aria-hidden="true"></span><span><strong>{{ $lager }}</strong> {{ .eining }} på lager</span>
+          </p>
           {{ if ne .pris nil }}
           <button class="add-product" type="button" data-name="{{ .namn }}" data-price="{{ .pris }}" data-unit="{{ .eining }}">
             <span>Legg i handlekorga</span>
@@ -41,6 +43,12 @@
           <p class="price-missing">Legg inn pris i administrasjonen før utdeling.</p>
           {{ end }}
         </div>
+        {{ if or .sist_justert .varetelling }}
+        <div class="product-meta">
+          {{ with .sist_justert }}<p>Pris justert: {{ . }}</p>{{ end }}
+          {{ with .varetelling }}<p>Varetelling: {{ . }}</p>{{ end }}
+        </div>
+        {{ end }}
       </article>
       {{ end }}
     </div>
