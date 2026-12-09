@@ -265,23 +265,27 @@ test('tom handlekorg viser eigen feil og peikar tilbake til produkta', async () 
   window.close();
 });
 
-test('søket skil like namn med skyttar-ID og hindrar tvitydige val', async () => {
+test('søket skil like namn med skyttar-ID og viser fødselsdato i staden', async () => {
   const html = await readFile('public/handlekorg/index.html', 'utf8');
   const dom = new JSDOM(html, { url: 'https://example.no/', runScripts: 'outside-only' });
   const window = dom.window;
-  window.document.querySelector('#people').innerHTML = '<span data-name="Ola" data-id="11"></span><span data-name="Ola" data-id="22"></span><span data-name="Kari" data-id=""></span><span data-name="Kari" data-id=""></span>';
+  window.document.querySelector('#people').innerHTML = '<span data-name="Ola" data-id="11" data-fodselsdato="1990-01-01"></span><span data-name="Ola" data-id="22" data-fodselsdato="1991-02-02"></span><span data-name="Kari" data-id=""></span><span data-name="Kari" data-id=""></span><span data-name="Per" data-id="33"></span>';
   window.eval(script);
   const search = window.document.querySelector('#search');
   search.value = 'ola';
   search.dispatchEvent(new window.Event('input'));
   const matches = window.document.querySelectorAll('#results button');
   assert.equal(matches.length, 2);
-  assert.match(matches[0].textContent, /Skyttar-ID: 11/);
+  assert.match(matches[0].textContent, /Fødd: 1990-01-01/);
+  assert.doesNotMatch(matches[0].textContent, /Skyttar-ID/);
   matches[1].click();
-  assert.match(window.document.querySelector('#selected').textContent, /Ola – 22/);
+  assert.match(window.document.querySelector('#selected').textContent, /Ola – fødd 1991-02-02/);
   assert.equal(window.document.activeElement.id, 'change-recipient');
   window.document.querySelector('#change-recipient').click();
   assert.equal(window.document.activeElement, search);
+  search.value = 'per';
+  search.dispatchEvent(new window.Event('input'));
+  assert.equal(window.document.querySelector('#results button').querySelector('.recipient-detail').textContent, '');
   search.value = 'kari';
   search.dispatchEvent(new window.Event('input'));
   assert.equal(window.document.querySelectorAll('#results button:disabled').length, 2);

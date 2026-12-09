@@ -211,14 +211,14 @@ if (form) {
       button.type = 'button'; button.disabled = ambiguous;
       name.textContent = person.name;
       detail.className = 'recipient-detail';
-      detail.textContent = ambiguous ? 'Kan ikkje skiljast frå ein annan person – oppdater skyttar-ID i registeret.' : person.id ? `Skyttar-ID: ${person.id}` : 'Skyttar-ID ikkje registrert';
+      detail.textContent = ambiguous ? 'Kan ikkje skiljast frå ein annan person – oppdater skyttar-ID i registeret.' : person.fodselsdato ? `Fødd: ${person.fodselsdato}` : '';
       button.append(name, detail);
       button.addEventListener('click', () => {
         selected = person;
         search.removeAttribute('aria-invalid');
         searchError.textContent = '';
         search.value = person.name;
-        selectedText.textContent = `Vald mottakar: ${person.name}${person.id ? ` – ${person.id}` : ''}`;
+        selectedText.textContent = `Vald mottakar: ${person.name}${person.fodselsdato ? ` – fødd ${person.fodselsdato}` : ''}`;
         searchFeedback.textContent = ''; results.replaceChildren(); changeRecipient.hidden = false;
         changeRecipient.focus();
       });
