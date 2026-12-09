@@ -10,6 +10,7 @@ try {
 const cart = new Map(savedCart);
 const people = [...document.querySelectorAll('#people span')].map(element => ({ ...element.dataset }));
 const cartElement = document.querySelector('#cart');
+const clearCart = document.querySelector('#clear-cart');
 const totalElement = document.querySelector('#total');
 const results = document.querySelector('#results');
 const status = document.querySelector('#status');
@@ -36,7 +37,7 @@ function renderCart() {
       document.querySelector('main').prepend(warning);
     }
     warning.textContent = 'Handlekorga kan ikkje lagrast i denne nettlesaren. Kontroller nettlesarinnstillingane og last sida på nytt.';
-    document.querySelectorAll('.add-product, #product-confirm, #distribution button, #cart button').forEach(button => { button.disabled = true; });
+    document.querySelectorAll('.add-product, #product-confirm, #distribution button, #cart button, #clear-cart').forEach(button => { button.disabled = true; });
     return false;
   }
   const count = cart.size;
@@ -45,6 +46,7 @@ function renderCart() {
   if (!cartElement) return true;
 
   cartElement.replaceChildren();
+  clearCart.hidden = !cart.size;
   if (!cart.size) cartElement.textContent = 'Handlekorga er tom. Gå tilbake til produkta for å leggje til varer.';
   for (const [name, item] of cart) {
     const row = document.createElement('div');
@@ -76,7 +78,20 @@ function renderCart() {
         (replacement || document.querySelector('#cart-title')).focus();
       });
     }
-    row.append(text, minus, quantity, plus); cartElement.append(row);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'cart-remove';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', `Fjern ${name} frå handlekorga`);
+    remove.addEventListener('click', () => {
+      cart.delete(name);
+      status.textContent = '';
+      status.classList.remove('distribution-success', 'distribution-error');
+      if (!renderCart()) return;
+      document.querySelector('#cart-feedback').textContent = `${name} er fjerna frå handlekorga.`;
+      document.querySelector('#cart-title').focus();
+    });
+    row.append(text, minus, quantity, plus, remove); cartElement.append(row);
   }
   totalElement.textContent = `Totalt: ${money(cartTotal())}`;
   return true;
@@ -151,6 +166,16 @@ if (productDialog) {
 }
 
 if (form) {
+  clearCart.addEventListener('click', () => {
+    if (!cart.size || !window.confirm('Tøm heile handlekorga? Alle varene blir fjerna.')) return;
+    cart.clear();
+    status.textContent = '';
+    status.classList.remove('distribution-success', 'distribution-error');
+    if (!renderCart()) return;
+    document.querySelector('#cart-feedback').textContent = 'Handlekorga er tømd.';
+    document.querySelector('#cart-title').focus();
+  });
+
   const search = document.querySelector('#search');
   const searchFeedback = document.querySelector('#search-feedback');
   const searchError = document.querySelector('#search-error');
@@ -233,6 +258,7 @@ if (form) {
     submissionClose.disabled = true;
     submissionTitle.focus();
     cartElement.querySelectorAll('button').forEach(remove => { remove.disabled = true; });
+    clearCart.disabled = true;
     search.disabled = true; changeRecipient.disabled = true;
     results.querySelectorAll('button').forEach(result => { result.disabled = true; });
     try {
@@ -260,6 +286,7 @@ if (form) {
       button.disabled = Boolean(document.querySelector('#storage-error'));
       button.textContent = 'Registrer utdeling';
       cartElement.querySelectorAll('button').forEach(remove => { remove.disabled = Boolean(document.querySelector('#storage-error')); });
+      clearCart.disabled = Boolean(document.querySelector('#storage-error'));
       search.disabled = false; changeRecipient.disabled = false;
       submissionClose.disabled = false;
       submissionClose.focus();

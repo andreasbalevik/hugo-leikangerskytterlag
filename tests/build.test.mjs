@@ -34,6 +34,10 @@ test('reint bygg utelèt nettstadkart og publiserer logo til innlogging', async 
     execFileSync('hugo', ['--minify', '--destination', destination], { stdio: 'pipe' });
     await assert.rejects(access(join(destination, 'sitemap.xml')), { code: 'ENOENT' });
     await access(join(destination, 'login/logo.webp'));
+    for (const size of [16, 32, 48, 96, 144, 192, 512]) {
+      await access(join(destination, `login/favicon-${size}x${size}.png`));
+    }
+    await access(join(destination, 'login/apple-touch-icon.png'));
   } finally {
     await rm(destination, { recursive: true, force: true });
   }
