@@ -68,8 +68,8 @@ test('logoen er tilgjengeleg på innlogging og i toppteksten', async () => {
   home.window.close();
 });
 
-test('kontaktinformasjon til administrator er i footeren på innlogging og verna sider', async () => {
-  for (const path of ['public/login/index.html', 'public/index.html', 'public/handlekorg/index.html']) {
+test('kontaktinformasjon til administrator er berre i footeren på verna sider', async () => {
+  for (const path of ['public/index.html', 'public/handlekorg/index.html']) {
     const dom = new JSDOM(await readFile(path, 'utf8'));
     const footer = dom.window.document.querySelector('footer');
     assert.ok(footer.textContent.includes('Administrator'));
@@ -77,6 +77,12 @@ test('kontaktinformasjon til administrator er i footeren på innlogging og verna
     assert.ok(footer.querySelector('a[href="tel:+4795127723"]'));
     dom.window.close();
   }
+  const login = new JSDOM(await readFile('public/login/index.html', 'utf8'));
+  const credit = login.window.document.querySelector('footer');
+  assert.equal(credit.textContent.includes('Administrator'), false);
+  assert.equal(credit.querySelector('a[href^="mailto:"], a[href^="tel:"]'), null);
+  assert.ok(credit.textContent.includes('Nettside levert av Balevik IT'));
+  login.window.close();
 });
 
 test('feilmeldingar kjem før felta dei gjeld', async () => {
