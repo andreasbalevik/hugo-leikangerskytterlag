@@ -2,6 +2,27 @@ import { login, acceptInvite, handleAuthCallback, getUser, updateUser, requestPa
 const message = document.querySelector('#message');
 const loginForm = document.querySelector('#login');
 const inviteForm = document.querySelector('#invite');
+const emailInput = document.querySelector('#email');
+const forgotButton = document.querySelector('#forgot-password');
+const newPasswordInput = document.querySelector('#new-password');
+
+function setMessage(text, kind = 'error') {
+  message.className = kind === 'success' ? 'is-success' : kind === 'info' ? 'is-info' : 'is-error';
+  message.role = kind === 'error' ? 'alert' : 'status';
+  message.textContent = text;
+}
+
+async function withPending(button, pendingText, action) {
+  const originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = pendingText;
+  try {
+    return await action();
+  } finally {
+    button.disabled = false;
+    button.textContent = originalText;
+  }
+}
 
 function destination() {
   const { pathname, search } = window.location;
@@ -11,7 +32,7 @@ function destination() {
 
 function enter(user) {
   if (user?.roles?.includes('medlem')) location.href = destination();
-  else message.textContent = 'Kontoen manglar tilgang. Kontakt administratoren.';
+  else setMessage('Kontoen manglar tilgang. Kontakt administratoren.');
 }
 
 function linkErrorMessage(error, kind) {
@@ -40,18 +61,21 @@ try {
   if (result?.type === 'invite' || result?.type === 'recovery') {
     loginForm.hidden = true;
     inviteForm.hidden = false;
+    newPasswordInput.focus();
     if (result.type === 'recovery') {
+      document.querySelector('#invite-heading').textContent = 'Sett nytt passord';
+      document.querySelector('#invite-intro').textContent = 'Du opna lenka frå e-post for å tilbakestille passordet. Vel eit nytt passord nedanfor – då slepp du inn på kontoen din.';
       inviteForm.querySelector('button').textContent = 'Sett nytt passord';
       inviteForm.addEventListener('submit', async event => {
         event.preventDefault();
-        try { enter(await updateUser({ password: document.querySelector('#new-password').value })); }
-        catch (error) { message.textContent = linkErrorMessage(error, 'recovery'); }
+        try { enter(await withPending(event.currentTarget.querySelector('button'), 'Sett nytt passord …', () => updateUser({ password: newPasswordInput.value }))); }
+        catch (error) { setMessage(linkErrorMessage(error, 'recovery')); }
       });
     } else {
       inviteForm.addEventListener('submit', async event => {
         event.preventDefault();
-        try { enter(await acceptInvite(result.token, document.querySelector('#new-password').value)); }
-        catch (error) { message.textContent = linkErrorMessage(error, 'invite'); }
+        try { enter(await withPending(event.currentTarget.querySelector('button'), 'Aktiverer konto …', () => acceptInvite(result.token, newPasswordInput.value))); }
+        catch (error) { setMessage(linkErrorMessage(error, 'invite')); }
       });
     }
   } else if (result?.user) {
@@ -59,23 +83,32 @@ try {
   } else {
     const user = await getUser();
     if (user) enter(user);
-    else if (linkError) message.textContent = linkErrorMessage(linkError, linkKind);
+    else if (linkError) setMessage(linkErrorMessage(linkError, linkKind));
   }
-} catch (error) { message.textContent = linkErrorMessage(error, linkKind); }
+} catch (error) { setMessage(linkErrorMessage(error, linkKind)); }
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
-  try { enter(await login(document.querySelector('#email').value, document.querySelector('#password').value)); }
-  catch { message.textContent = 'Kunne ikkje logge inn. Kontroller e-post og passord, eller prøv att seinare.'; }
+  try { enter(await withPending(event.currentTarget.querySelector('button[type="submit"]'), 'Loggar inn …', () => login(emailInput.value, document.querySelector('#password').value))); }
+  catch { setMessage('Kunne ikkje logge inn. Kontroller e-post og passord, eller prøv att seinare.'); }
 });
-document.querySelector('#forgot-password').addEventListener('click', async () => {
-  const email = document.querySelector('#email').value.trim();
+forgotButton.addEventListener('click', async () => {
+  if (forgotButton.disabled) return;
+  const email = emailInput.value.trim();
+  emailInput.value = email;
   if (!email) {
-    message.textContent = 'Skriv e-postadressa di først, og trykk deretter på «Glemt passordet?» att.';
-    document.querySelector('#email').focus();
+    setMessage('Skriv e-postadressa di øvst, og trykk deretter på «Glemt passordet?» att.', 'info');
+    emailInput.focus();
+    return;
+  }
+  if (!emailInput.checkValidity()) {
+    setMessage('E-postadressa ser ikkje gyldig ut. Kontroller adressa og prøv att.', 'info');
+    emailInput.focus();
+    emailInput.select?.();
     return;
   }
   try {
-    await requestPasswordRecovery(email);
-    message.textContent = `Ei lenke for å tilbakestille passordet er sendt til ${email}. Sjekk e-posten og følg lenka dit.`;
-  } catch { message.textContent = 'Kunne ikkje sende lenka for å tilbakestille passordet. Kontroller e-postadressa, eller prøv att seinare.'; }
+    setMessage(`Sender lenke for å tilbakestille passordet til ${email} …`, 'info');
+    await withPending(forgotButton, 'Sender lenke …', () => requestPasswordRecovery(email));
+    setMessage(`Ei lenke for å tilbakestille passordet er sendt til ${email}. Følg lenka i e-posten for å velje nytt passord. Ser du ikkje e-posten, sjekk søppelpostmappa.`, 'success');
+  } catch { setMessage('Kunne ikkje sende lenka for å tilbakestille passordet. Kontroller e-postadressa og prøv att seinare, eller kontakt administratoren dersom problemet vedheld.'); }
 });

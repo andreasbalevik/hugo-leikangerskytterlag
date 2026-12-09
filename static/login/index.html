@@ -20,10 +20,17 @@
     input { display: block; width: 100%; min-height: 3rem; margin-bottom: 1.25rem; padding: 0.75rem; border: 1px solid #8a939c; border-radius: 0.375rem; background: #fff; color: #252c33; font: inherit; }
     button { width: 100%; min-height: 3rem; padding: 0.75rem; border: 1px solid #343e49; border-radius: 0.375rem; background: #343e49; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     button:hover { background: #222a32; }
-    #forgot-password { width: auto; margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: none; border: none; color: #343e49; font-weight: 600; text-decoration: underline; }
+    #forgot-password { width: auto; min-height: 2.75rem; margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: none; border: none; color: #343e49; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
     #forgot-password:hover { background: none; color: #222a32; }
+    button:disabled { cursor: progress; opacity: 0.65; }
+    .hint { margin: 0.25rem 0 0; font-size: 0.875rem; color: #515b65; }
+    #invite h2 { margin: 0 0 0.5rem; font-size: 1.25rem; line-height: 1.3; }
+    #invite-intro { margin: 0 0 1.25rem; }
     input:focus-visible, button:focus-visible { outline: 3px solid #4d6378; outline-offset: 3px; }
     #message:not(:empty) { margin: 0 0 1.25rem; padding: 1rem; border: 1px solid #d5a4a4; border-radius: 0.375rem; background: #fff1f1; color: #7b2020; font-weight: 600; }
+    #message.is-error { border-color: #d5a4a4; background: #fff1f1; color: #7b2020; }
+    #message.is-success { border-color: #8db38d; background: #eef7ee; color: #205020; }
+    #message.is-info { border-color: #aab9c6; background: #eef2f5; color: #24313d; }
     .credit { margin-top: 1rem; text-align: center; font-size: 0.875rem; }
     .credit a { display: inline-flex; min-height: 2.75rem; align-items: center; color: #515b65; text-decoration: none; }
     .credit a:hover { text-decoration: underline; }
@@ -37,7 +44,7 @@
       <h1>Leikanger skyttarlag</h1>
     </div>
     <div class="login-panel">
-      <p id="message" role="status"></p>
+      <p id="message" role="status" aria-live="polite"></p>
       <form id="login">
         <label for="email">E-post</label>
         <input id="email" type="email" autocomplete="username" required>
@@ -45,8 +52,11 @@
         <input id="password" type="password" autocomplete="current-password" required>
         <button type="submit">Logg inn</button>
         <button id="forgot-password" type="button">Glemt passordet?</button>
+        <p class="hint">Skriv e-postadressa øvst før du trykkjer – lenka for nytt passord blir sendt dit.</p>
       </form>
       <form id="invite" hidden>
+        <h2 id="invite-heading">Vel passord</h2>
+        <p id="invite-intro">Aktiver kontoen ved å velje eit passord.</p>
         <label for="new-password">Vel passord (minst 8 teikn)</label>
         <input id="new-password" type="password" autocomplete="new-password" minlength="8" required>
         <button type="submit">Aktiver konto</button>
