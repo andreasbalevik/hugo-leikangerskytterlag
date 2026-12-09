@@ -36,6 +36,13 @@
       </form>
     </div>
   </div>
+  <dialog id="submission-dialog" class="product-dialog" aria-labelledby="submission-title" aria-describedby="submission-message">
+    <h2 id="submission-title" tabindex="-1">Sender utdelinga</h2>
+    <p id="submission-message" role="status"></p>
+    <div class="dialog-actions">
+      <button id="submission-close" type="button">Lukk</button>
+    </div>
+  </dialog>
   <div id="people" hidden>{{ range hugo.Data.personar.personar }}<span data-name="{{ .namn }}" data-email="{{ .epost }}" data-id="{{ .skyttarid }}"></span>{{ end }}</div>
 </section>
 {{ end }}

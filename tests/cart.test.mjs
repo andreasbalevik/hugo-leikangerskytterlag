@@ -6,14 +6,18 @@ import { JSDOM } from 'jsdom';
 const script = (await readFile('src/app.js', 'utf8')).replace(
   "import { getUser, logout } from '@netlify/identity';",
   "const getUser = async () => ({ email: 'utdelar@example.no' }); const logout = async () => {};",
-);
+).replace("window.location.assign('/')", "window.__destination = '/'");
+
+function installDialogSupport(window) {
+  window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new window.Event('close')); };
+}
 
 async function page(path, cart) {
   const html = await readFile(path, 'utf8');
   const dom = new JSDOM(html, { url: 'https://example.no/', runScripts: 'outside-only' });
   if (cart) dom.window.sessionStorage.setItem('handlekorg', cart);
-  dom.window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
-  dom.window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new dom.window.Event('close')); };
+  installDialogSupport(dom.window);
   dom.window.eval(script);
   return dom.window;
 }
@@ -124,6 +128,7 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   const window = dom.window;
   window.document.querySelector('#people').innerHTML = '<span data-name="Ola" data-email="ola@example.no" data-id="123"></span>';
   window.sessionStorage.setItem('handlekorg', home.sessionStorage.getItem('handlekorg'));
+  installDialogSupport(window);
   window.eval(script);
   assert.equal(window.document.querySelector('#cart-count').textContent, '1');
   assert.equal(window.document.querySelector('.cart-quantity').textContent, '2');
@@ -144,9 +149,15 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   form.dispatchEvent(new window.Event('submit', { cancelable: true }));
   await tick();
   assert.equal(window.document.querySelector('#cart-count').textContent, '1');
-  assert.match(window.document.querySelector('#status').textContent, /Sjekk Netlify før du prøver på nytt/);
-  assert.equal(window.document.querySelector('#status').classList.contains('distribution-success'), false);
-  assert.equal(window.document.querySelector('#status').classList.contains('distribution-error'), true);
+  const dialog = window.document.querySelector('#submission-dialog');
+  const message = window.document.querySelector('#submission-message');
+  assert.equal(dialog.open, true);
+  assert.match(message.textContent, /Sjekk Netlify før du prøver på nytt/);
+  assert.equal(message.classList.contains('distribution-error'), true);
+  assert.equal(window.document.querySelector('#submission-retry'), null);
+  assert.match(window.document.querySelector('#selected').textContent, /Ola/);
+  window.document.querySelector('#submission-close').click();
+  assert.equal(dialog.open, false);
   window.fetch = async (_url, options) => {
     assert.equal(options.body.get('epost'), 'ola@example.no');
     assert.equal(JSON.parse(options.body.get('produkt'))[0].tal, 1);
@@ -156,16 +167,48 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   await tick();
   assert.equal(window.document.querySelector('#cart-count').textContent, '0');
   assert.equal(window.sessionStorage.getItem('handlekorg'), '[]');
+  assert.match(message.textContent, /Utdelinga til Ola er registrert\. 1 vare ·/);
+  assert.ok(message.textContent.includes(new Intl.NumberFormat('nn-NO', { style: 'currency', currency: 'NOK' }).format(Number(add.dataset.price))));
+  assert.equal(message.classList.contains('distribution-success'), true);
+  assert.equal(message.classList.contains('distribution-error'), false);
+  assert.equal(window.__destination, undefined);
+  window.document.querySelector('#submission-close').click();
+  assert.equal(window.__destination, '/');
   const status = window.document.querySelector('#status');
-  assert.match(status.textContent, /Utdelinga til Ola er registrert\. 1 vare ·/);
-  assert.ok(status.textContent.includes(new Intl.NumberFormat('nn-NO', { style: 'currency', currency: 'NOK' }).format(Number(add.dataset.price))));
-  assert.equal(status.classList.contains('distribution-success'), true);
-  assert.equal(status.classList.contains('distribution-error'), false);
   form.dispatchEvent(new window.Event('submit', { cancelable: true }));
   assert.match(status.textContent, /Vel minst eitt produkt/);
   assert.equal(status.classList.contains('distribution-error'), true);
-  assert.equal(status.classList.contains('distribution-success'), false);
   home.close(); window.close();
+});
+
+test('etter feil kan ein lukke og sende på nytt med same innhald', async () => {
+  const cart = JSON.stringify([['Kuler', { price: 100, quantity: 1 }]]);
+  const window = await page('public/handlekorg/index.html', cart);
+  const search = window.document.querySelector('#search');
+  search.value = 'Andreas';
+  search.dispatchEvent(new window.Event('input'));
+  window.document.querySelector('#results button').click();
+  let requests = 0;
+  window.fetch = async () => { requests++; return { ok: false }; };
+  window.document.querySelector('#distribution').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+  const message = window.document.querySelector('#submission-message');
+  const close = window.document.querySelector('#submission-close');
+  const dialog = window.document.querySelector('#submission-dialog');
+  assert.match(message.textContent, /Sjekk Netlify/);
+  assert.equal(window.document.activeElement, close);
+  close.click();
+  assert.equal(dialog.open, false);
+  window.document.querySelector('#distribution').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+  assert.equal(requests, 2);
+  assert.equal(dialog.open, true);
+  assert.match(message.textContent, /Sjekk Netlify/);
+  assert.equal(message.classList.contains('distribution-error'), true);
+  assert.equal(window.sessionStorage.getItem('handlekorg'), cart);
+  assert.match(window.document.querySelector('#selected').textContent, /Andreas/);
+  assert.equal(window.document.activeElement, close);
+  window.close();
 });
 
 test('utdeling tek vare på priseining og reknar totalen i øre', async () => {
@@ -261,7 +304,7 @@ test('Andreas kan veljast som mottakar utan skyttar-ID', async () => {
   assert.equal(submitted.get('mottakar'), 'Andreas Balevik');
   assert.equal(submitted.get('epost'), 'andreasbalevik@gmail.com');
   assert.equal(submitted.get('skyttarid'), '');
-  assert.match(window.document.querySelector('#status').textContent, /registrert/);
+  assert.match(window.document.querySelector('#submission-message').textContent, /registrert/);
   window.close();
 });
 
@@ -273,19 +316,35 @@ test('mottakar og varer kan ikkje endrast medan innsendinga går føre seg', asy
   search.dispatchEvent(new window.Event('input'));
   window.document.querySelector('#results button').click();
   let finish;
-  window.fetch = () => new Promise(resolve => { finish = resolve; });
+  let requests = 0;
+  window.fetch = () => { requests++; return new Promise(resolve => { finish = resolve; }); };
   window.document.querySelector('#distribution').dispatchEvent(new window.Event('submit', { cancelable: true }));
   await tick();
   assert.equal(search.disabled, true);
   assert.equal(window.document.querySelector('#change-recipient').disabled, true);
   assert.equal(window.document.querySelector('#cart button').disabled, true);
   assert.equal(window.document.querySelector('#distribution button').textContent, 'Sender …');
+  const dialog = window.document.querySelector('#submission-dialog');
+  assert.equal(dialog.open, true);
+  assert.equal(window.document.querySelector('#submission-close').disabled, true);
+  window.document.querySelector('#distribution').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  assert.equal(requests, 1);
+  const cancel = new window.Event('cancel', { cancelable: true });
+  dialog.dispatchEvent(cancel);
+  assert.equal(cancel.defaultPrevented, true);
   finish({ ok: false });
   await tick();
   assert.equal(search.disabled, false);
   assert.equal(window.document.querySelector('#change-recipient').disabled, false);
   assert.equal(window.document.querySelector('#cart button').disabled, false);
   assert.equal(window.document.querySelector('#distribution button').textContent, 'Registrer utdeling');
+  assert.equal(window.document.querySelector('#submission-close').disabled, false);
+  window.document.querySelector('#submission-close').click();
+  assert.equal(dialog.open, false);
+  assert.equal(window.__destination, undefined);
+  assert.equal(window.sessionStorage.getItem('handlekorg'), cart);
+  assert.match(window.document.querySelector('#selected').textContent, /Andreas/);
+  assert.equal(window.document.activeElement, window.document.querySelector('#distribution button'));
   window.close();
 });
 

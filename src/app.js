@@ -156,6 +156,12 @@ if (form) {
   const searchError = document.querySelector('#search-error');
   const selectedText = document.querySelector('#selected');
   const changeRecipient = document.querySelector('#change-recipient');
+  const submissionDialog = document.querySelector('#submission-dialog');
+  const submissionTitle = document.querySelector('#submission-title');
+  const submissionMessage = document.querySelector('#submission-message');
+  const submissionClose = document.querySelector('#submission-close');
+  let submitting = false;
+  let submitted = false;
   const personKey = person => `${person.name.trim().toLocaleLowerCase('nn')}\u0000${(person.id || '').trim().toLocaleLowerCase('nn')}`;
   const personCounts = new Map();
   for (const person of people) {
@@ -200,6 +206,7 @@ if (form) {
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
+    if (submitting) return;
     status.classList.remove('distribution-success', 'distribution-error');
     if (!cart.size || !selected) {
       status.textContent = !cart.size && !selected
@@ -215,9 +222,16 @@ if (form) {
       }
       return;
     }
+    submitted = false;
+    submissionDialog.showModal();
+    submitting = true;
     const button = form.querySelector('button'); button.disabled = true;
     button.textContent = 'Sender …';
-    status.textContent = 'Sender utdelinga …';
+    submissionTitle.textContent = 'Sender utdelinga';
+    submissionMessage.classList.remove('distribution-success', 'distribution-error');
+    submissionMessage.textContent = 'Vent medan utdelinga blir sendt.';
+    submissionClose.disabled = true;
+    submissionTitle.focus();
     cartElement.querySelectorAll('button').forEach(remove => { remove.disabled = true; });
     search.disabled = true; changeRecipient.disabled = true;
     results.querySelectorAll('button').forEach(result => { result.disabled = true; });
@@ -229,21 +243,34 @@ if (form) {
       if (!response.ok) throw new Error('submission failed');
       const count = [...cart.values()].reduce((sum, item) => sum + item.quantity, 0);
       const total = cartTotal();
-      status.textContent = `Utdelinga til ${selected.name} er registrert. ${count} ${count === 1 ? 'vare' : 'varer'} · ${money(total)}.`;
-      status.classList.add('distribution-success');
+      submissionTitle.textContent = 'Utdelinga er registrert';
+      submissionMessage.textContent = `Utdelinga til ${selected.name} er registrert. ${count} ${count === 1 ? 'vare' : 'varer'} · ${money(total)}.`;
+      submissionMessage.classList.add('distribution-success');
+      submitted = true;
       cart.clear(); selected = null; selectedText.textContent = ''; search.value = ''; changeRecipient.hidden = true;
       document.querySelector('#cart-feedback').textContent = '';
-      renderCart();
+      if (!renderCart()) submissionMessage.textContent += ' Handlekorga kunne ikkje tømmast i nettlesaren. Ikkje send utdelinga på nytt.';
     } catch {
-      status.textContent = 'Innsendinga kunne ikkje stadfestast. Sjekk Netlify før du prøver på nytt, slik at utdelinga ikkje blir registrert to gonger.';
-      status.classList.add('distribution-error');
+      submissionTitle.textContent = 'Innsendinga kunne ikkje stadfestast';
+      submissionMessage.textContent = 'Sjekk Netlify før du prøver på nytt, slik at utdelinga ikkje blir registrert to gonger. Handlekorga er bevart.';
+      submissionMessage.classList.add('distribution-error');
     }
     finally {
+      submitting = false;
       button.disabled = Boolean(document.querySelector('#storage-error'));
       button.textContent = 'Registrer utdeling';
       cartElement.querySelectorAll('button').forEach(remove => { remove.disabled = Boolean(document.querySelector('#storage-error')); });
       search.disabled = false; changeRecipient.disabled = false;
+      submissionClose.disabled = false;
+      submissionClose.focus();
     }
+  });
+
+  submissionClose.addEventListener('click', () => submissionDialog.close());
+  submissionDialog.addEventListener('cancel', event => { if (submitting) event.preventDefault(); });
+  submissionDialog.addEventListener('close', () => {
+    if (submitted) window.location.assign('/');
+    else form.querySelector('button').focus();
   });
 }
 document.querySelector('#logout').addEventListener('click', async () => {

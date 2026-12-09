@@ -78,8 +78,9 @@
 .dialog-actions { display: grid; gap: 0.75rem; margin-top: 1.5rem; }
 .dialog-actions button { min-height: 3rem; border: 1px solid #343e49; border-radius: 0.375rem; padding: 0.75rem 1rem; font-weight: 600; }
 #product-confirm { background: #343e49; color: #fff; }
-#product-confirm:disabled { opacity: 0.6; }
-#product-cancel { background: #fff; color: #343e49; }
+#product-confirm:disabled, #submission-close:disabled { opacity: 0.6; }
+#product-cancel, #submission-close { background: #fff; color: #343e49; }
+#submission-message:not(:empty) { margin-top: 1rem; }
 @media (min-width: 480px) { .dialog-actions { grid-template-columns: 1fr auto; } }
 
 .add-product { margin-top: auto; }
