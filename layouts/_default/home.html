@@ -8,23 +8,56 @@
     <span class="product-count">{{ len hugo.Data.produkt.produkt }} produkt</span>
   </div>
 
-  <div class="product-grid">
-    {{ range hugo.Data.produkt.produkt }}
-    <article class="product-card">
-      {{ with .bilete }}
-      <div class="product-image"><img src="{{ . | relURL }}" alt="" loading="lazy"></div>
+  {{ $products := hugo.Data.produkt.produkt }}
+  {{ $categories := slice }}
+  {{ range $products }}{{ $categories = $categories | append .kategori }}{{ end }}
+  {{ range $categories | uniq }}
+  <section class="product-category" aria-label="{{ . }}">
+    <h2>{{ . }}</h2>
+    <div class="product-grid">
+      {{ $priced := slice }}
+      {{ $unpriced := slice }}
+      {{ range where $products "kategori" . }}
+        {{ if ne .pris nil }}{{ $priced = $priced | append . }}{{ else }}{{ $unpriced = $unpriced | append . }}{{ end }}
       {{ end }}
-      <div class="product-content">
-        <h2>{{ .namn }}</h2>
-        <p class="product-price">{{ .pris }} kr <span>/ eining</span></p>
-        <button class="add-product" type="button" data-name="{{ .namn }}" data-price="{{ .pris }}">
-          <span>Legg i handlekorga</span>
-          <svg class="added-check" hidden aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg>
-        </button>
-        <span class="add-status" role="status"></span>
+      {{ range (sort $priced "pris" "asc") | append $unpriced }}
+      <article class="product-card">
+        {{ with .bilete }}<div class="product-image"><img src="{{ . | relURL }}" alt="" loading="lazy"></div>{{ end }}
+        <div class="product-content">
+          <h3>{{ .namn }}</h3>
+          {{ if ne .pris nil }}
+          <p class="product-price">{{ lang.FormatNumber 2 .pris }} kr <span>/ {{ .eining }} inkl. mva</span></p>
+          {{ else }}
+          <p class="product-price">Pris manglar</p>
+          {{ end }}
+          {{ with .sist_justert }}<p class="price-adjusted">Sist justert: {{ . }}</p>{{ end }}
+          {{ if ne .pris nil }}
+          <button class="add-product" type="button" data-name="{{ .namn }}" data-price="{{ .pris }}" data-unit="{{ .eining }}">
+            <span>Legg i handlekorga</span>
+            <svg class="added-check" hidden aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m7 12 3 3 7-7"/></svg>
+          </button>
+          <span class="add-status" role="status"></span>
+          {{ else }}
+          <p class="price-missing">Legg inn pris i administrasjonen før utdeling.</p>
+          {{ end }}
+        </div>
+      </article>
+      {{ end }}
+    </div>
+  </section>
+  {{ end }}
+  <dialog id="product-dialog" class="product-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-price">
+    <form id="product-form" novalidate>
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-price" class="dialog-price"></p>
+      <label for="product-quantity" id="quantity-label">Tal</label>
+      <input id="product-quantity" name="quantity" type="number" inputmode="numeric" min="1" step="1" required aria-describedby="quantity-error">
+      <p id="quantity-error" class="quantity-error" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button id="product-confirm" type="submit">Legg i handlekorga</button>
+        <button id="product-cancel" type="button">Avbryt</button>
       </div>
-    </article>
-    {{ end }}
-  </div>
+    </form>
+  </dialog>
 </section>
 {{ end }}

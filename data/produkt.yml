@@ -1,10 +1,160 @@
 produkt:
-  - namn: Kuler 6.5x55
-    pris: 100
-    bilete: ''
-  - namn: Krutt N19
-    pris: 100
-    bilete: ''
-  - namn: Tennhetter
-    pris: 100
-    bilete: ''
+  - namn: "Geco 22LR"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 1.20
+    sist_justert: "25.03.2026"
+  - namn: "Norma TAC-22"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 1.33
+    sist_justert: "10.05.2026"
+  - namn: "Norma Match (Tidl. Norma 2)"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 1.39
+    sist_justert: "13.05.2024"
+  - namn: "SK Standard Pluss"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 1.64
+    sist_justert: "11.05.2025"
+  - namn: "SK Pistol Match"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 1.86
+    sist_justert: "15.03.2026"
+  - namn: "SK Long Range Match"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 2.09
+    sist_justert: "10.05.2026"
+  - namn: "SK Rifle Match"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 2.05
+    sist_justert: "22.01.2026"
+  - namn: "RWS Spesial Match"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 2.19
+    sist_justert: "13.05.2024"
+  - namn: "Lapua Center X"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 3.46
+    sist_justert: "12.06.2026"
+  - namn: "Lapua Long Range"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 4.15
+    sist_justert: "06.03.2026"
+  - namn: "Lapua Midas+"
+    kategori: "Kaliber .22"
+    eining: stk
+    pris: 4.57
+    sist_justert: "12.06.2026"
+  - namn: "RWS 5333"
+    kategori: "Tennhetter"
+    eining: stk
+  - namn: "RWS 5341"
+    kategori: "Tennhetter"
+    eining: stk
+    pris: 1.52
+    sist_justert: "15.12.2025"
+  - namn: "Federal"
+    kategori: "Tennhetter"
+    eining: stk
+  - namn: "Fioccho"
+    kategori: "Tennhetter"
+    eining: stk
+  - namn: "White River (WRE ) Long Rifle"
+    kategori: "Tennhetter"
+    eining: stk
+    pris: 1.42
+    sist_justert: "13.05.2024"
+  - namn: "Norma 11"
+    kategori: "Krutt"
+    eining: kg
+    pris: 976.65
+    sist_justert: "10.05.2026"
+  - namn: "Norma 19"
+    kategori: "Krutt"
+    eining: kg
+    pris: 881.08
+    sist_justert: "05.12.2025"
+  - namn: "Raufoss NC 96"
+    kategori: "Krutt"
+    eining: kg
+    pris: 500.00
+    sist_justert: "2021"
+  - namn: "Norma Dimond Line kuler 8,4g"
+    kategori: "Kuler (spissar)"
+    eining: stk
+    pris: 4.04
+    sist_justert: "10.05.2026"
+  - namn: "Norma GTX Matchkuler, 8,4g"
+    kategori: "Kuler (spissar)"
+    eining: stk
+    pris: 3.86
+    sist_justert: "10.05.2026"
+  - namn: "Norma Rekrutt Elite kuler kl. 6,5"
+    kategori: "Kuler (spissar)"
+    eining: stk
+    pris: 3.22
+    sist_justert: "10.05.2025"
+  - namn: "Lapua Scenar kule 6,5mm 7g"
+    kategori: "Kuler (spissar)"
+    eining: stk
+    pris: 4.96
+    sist_justert: "22.04.2026"
+  - namn: "Lapua Scenar kule 6,5mm 8g"
+    kategori: "Kuler (spissar)"
+    eining: stk
+    pris: 4.82
+    sist_justert: "16.06.2025"
+  - namn: "Lapua 123gr. 8,0g"
+    kategori: "Kuler (spissar)"
+    eining: stk
+    pris: 2.17
+    sist_justert: "2020"
+  - namn: "Sierra 100 gr. HPBT Rekrutt"
+    kategori: "Kuler (spissar)"
+    eining: stk
+    pris: 2.59
+    sist_justert: "2021"
+  - namn: "Sierra 107 gr. HPBT (cal, 6,5)"
+    kategori: "Kuler (spissar)"
+    eining: stk
+    pris: 2.59
+    sist_justert: "2021"
+  - namn: "Norma Dimond Line Bane 8,4"
+    kategori: "Ferdiglada patroner"
+    eining: stk
+    pris: 12.95
+    sist_justert: "10.05.2026"
+  - namn: "Norma Dimond Line Felt 8,4"
+    kategori: "Ferdiglada patroner"
+    eining: stk
+    pris: 12.95
+    sist_justert: "10.05.2026"
+  - namn: "Norma Golden Target, 8,4"
+    kategori: "Ferdiglada patroner"
+    eining: stk
+    pris: 12.32
+    sist_justert: "10.05.2026"
+  - namn: "Norma Golden Target, 9,27"
+    kategori: "Ferdiglada patroner"
+    eining: stk
+    pris: 12.32
+    sist_justert: "10.05.2026"
+  - namn: "Lapua 7,0g"
+    kategori: "Ferdiglada patroner"
+    eining: stk
+    pris: 13.23
+    sist_justert: "21.01.2024"
+  - namn: "Norma rekruttpatroner cal. 6,5"
+    kategori: "Ferdiglada patroner"
+    eining: stk
+    pris: 10.70
+    sist_justert: "11.05.2025"

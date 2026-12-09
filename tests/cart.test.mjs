@@ -12,11 +12,19 @@ async function page(path, cart) {
   const html = await readFile(path, 'utf8');
   const dom = new JSDOM(html, { url: 'https://example.no/', runScripts: 'outside-only' });
   if (cart) dom.window.sessionStorage.setItem('handlekorg', cart);
+  dom.window.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
+  dom.window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new dom.window.Event('close')); };
   dom.window.eval(script);
   return dom.window;
 }
 
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+function addProduct(window, button, amount = 1) {
+  button.click();
+  window.document.querySelector('#product-quantity').value = String(amount);
+  window.document.querySelector('#product-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+}
 
 test('utilgjengeleg lagring gir ei forklaring og hindrar tillegging', async () => {
   const html = await readFile('public/index.html', 'utf8');
@@ -34,13 +42,13 @@ test('knappen stadfestar kvar tillegging og blir klar til bruk igjen', async () 
   const button = window.document.querySelector('.add-product');
   const check = button.querySelector('.added-check');
   assert.equal(check.hasAttribute('hidden'), true);
-  button.click();
+  addProduct(window, button);
   assert.equal(check.hasAttribute('hidden'), false);
   assert.match(button.textContent, /Lagt i handlekorga/);
   assert.equal(window.document.querySelector('#cart-count').classList.contains('cart-updated'), true);
   assert.equal(button.parentElement.querySelector('[role=status]').textContent, `1stk ${button.dataset.name} er lagt til`);
-  button.click();
-  assert.equal(window.document.querySelector('#cart-count').textContent, '2');
+  addProduct(window, button);
+  assert.equal(window.document.querySelector('#cart-count').textContent, '1');
   assert.equal(button.parentElement.querySelector('[role=status]').textContent, `2stk ${button.dataset.name} er lagt til`);
   await new Promise(resolve => setTimeout(resolve, 1600));
   assert.equal(check.hasAttribute('hidden'), true);
@@ -48,11 +56,66 @@ test('knappen stadfestar kvar tillegging og blir klar til bruk igjen', async () 
   window.close();
 });
 
+test('dialogen legg berre gyldige tal til og avbryt utan å endre handlekorga', async () => {
+  const window = await page('public/index.html');
+  const button = window.document.querySelector('.add-product');
+  button.focus();
+  button.click();
+  const dialog = window.document.querySelector('#product-dialog');
+  const quantity = window.document.querySelector('#product-quantity');
+  assert.equal(dialog.open, true);
+  assert.equal(window.document.querySelector('#dialog-title').textContent, button.dataset.name);
+  assert.match(window.document.querySelector('#dialog-price').textContent, /inkl\. mva/);
+  assert.equal(window.document.activeElement, quantity);
+  for (const invalid of ['0', '-1', '1.5', '9007199254740992', '']) {
+    quantity.value = invalid;
+    window.document.querySelector('#product-form').dispatchEvent(new window.Event('submit', { cancelable: true }));
+    assert.equal(quantity.getAttribute('aria-invalid'), 'true');
+    assert.equal(window.document.querySelector('#cart-count').textContent, '0');
+  }
+  window.document.querySelector('#product-cancel').click();
+  assert.equal(dialog.open, false);
+  assert.equal(window.document.activeElement, button);
+  assert.equal(window.document.querySelector('#cart-count').textContent, '0');
+  addProduct(window, button, 4);
+  assert.equal(window.document.querySelector('#cart-count').textContent, '1');
+  assert.equal(dialog.open, false);
+  addProduct(window, button, 3);
+  assert.equal(window.document.querySelector('#cart-count').textContent, '1');
+  window.close();
+});
+
+test('teljaren viser ulike produkt, ikkje samla mengd', async () => {
+  const window = await page('public/index.html');
+  const [first, second] = window.document.querySelectorAll('.add-product');
+  addProduct(window, first, 4);
+  assert.equal(window.document.querySelector('#cart-count').textContent, '1');
+  addProduct(window, second, 2);
+  assert.equal(window.document.querySelector('#cart-count').textContent, '2');
+  assert.equal(window.document.querySelector('#cart-link').getAttribute('aria-label'), 'Handlekorg, 2 produkt');
+  const cart = window.sessionStorage.getItem('handlekorg');
+  const checkout = await page('public/handlekorg/index.html', cart);
+  checkout.document.querySelector('#cart button').click();
+  assert.equal(checkout.document.querySelector('#cart-count').textContent, '2');
+  for (let i = 0; i < 3; i++) checkout.document.querySelector('#cart button').click();
+  assert.equal(checkout.document.querySelector('#cart-count').textContent, '1');
+  window.close(); checkout.close();
+});
+
+test('dialogen viser priseining for krutt', async () => {
+  const window = await page('public/index.html');
+  const button = [...window.document.querySelectorAll('.add-product')].find(element => element.dataset.unit === 'kg');
+  button.click();
+  assert.match(window.document.querySelector('#dialog-price').textContent, /per kg/);
+  assert.equal(window.document.querySelector('#quantity-label').textContent, 'Mengd (kg)');
+  window.close();
+});
+
 test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka innsending', async () => {
   const home = await page('public/index.html');
   const add = home.document.querySelector('.add-product');
-  add.click(); add.click();
-  assert.equal(home.document.querySelector('#cart-count').textContent, '2');
+  addProduct(home, add, 2);
+  assert.equal(home.document.querySelector('#cart-count').textContent, '1');
   assert.ok(home.document.querySelector('[data-site-header] #cart-link'));
   assert.equal(home.document.querySelector('#distribution'), null);
 
@@ -62,10 +125,10 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   window.document.querySelector('#people').innerHTML = '<span data-name="Ola" data-email="ola@example.no" data-id="123"></span>';
   window.sessionStorage.setItem('handlekorg', home.sessionStorage.getItem('handlekorg'));
   window.eval(script);
-  assert.equal(window.document.querySelector('#cart-count').textContent, '2');
+  assert.equal(window.document.querySelector('#cart-count').textContent, '1');
   assert.equal(window.document.querySelector('.cart-quantity').textContent, '2');
   window.document.querySelector('#cart button:last-child').click();
-  assert.equal(window.document.querySelector('#cart-count').textContent, '3');
+  assert.equal(window.document.querySelector('#cart-count').textContent, '1');
   assert.equal(window.document.querySelector('.cart-quantity').textContent, '3');
   assert.match(window.document.querySelector('#cart-feedback').textContent, /3 i handlekorga/);
   assert.equal(window.document.activeElement.getAttribute('aria-label'), `Legg til éin ${add.dataset.name}`);
@@ -95,7 +158,7 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   assert.equal(window.sessionStorage.getItem('handlekorg'), '[]');
   const status = window.document.querySelector('#status');
   assert.match(status.textContent, /Utdelinga til Ola er registrert\. 1 vare ·/);
-  assert.match(status.textContent, /100/);
+  assert.ok(status.textContent.includes(new Intl.NumberFormat('nn-NO', { style: 'currency', currency: 'NOK' }).format(Number(add.dataset.price))));
   assert.equal(status.classList.contains('distribution-success'), true);
   assert.equal(status.classList.contains('distribution-error'), false);
   form.dispatchEvent(new window.Event('submit', { cancelable: true }));
@@ -103,6 +166,25 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   assert.equal(status.classList.contains('distribution-error'), true);
   assert.equal(status.classList.contains('distribution-success'), false);
   home.close(); window.close();
+});
+
+test('utdeling tek vare på priseining og reknar totalen i øre', async () => {
+  const cart = JSON.stringify([['Krutt', { price: 0.1, unit: 'kg', quantity: 1 }], ['Kuler', { price: 0.2, unit: 'stk', quantity: 1 }]]);
+  const window = await page('public/handlekorg/index.html', cart);
+  assert.match(window.document.querySelector('#cart').textContent, /per kg inkl\. mva/);
+  assert.match(window.document.querySelector('#cart').textContent, /1 kg/);
+  const search = window.document.querySelector('#search');
+  search.value = 'Andreas';
+  search.dispatchEvent(new window.Event('input'));
+  window.document.querySelector('#results button').click();
+  let submitted;
+  window.fetch = async (_url, options) => { submitted = options.body; return { ok: true }; };
+  window.document.querySelector('#distribution').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+  assert.equal(submitted.get('total'), '0.3');
+  assert.equal(JSON.parse(submitted.get('produkt'))[0].eining, 'kg');
+  assert.equal(JSON.parse(submitted.get('produkt'))[1].eining, 'stk');
+  window.close();
 });
 
 test('manglande mottakar får ei feltfeil og fokus til mottakar er vald', async () => {

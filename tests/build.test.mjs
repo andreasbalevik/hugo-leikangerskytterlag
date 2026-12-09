@@ -38,6 +38,43 @@ test('nettstadkart blir ikkje generert i eit reint bygg', async () => {
   }
 });
 
+test('prislista viser kategoriar, einingar og produkt utan pris', async () => {
+  const dom = new JSDOM(await readFile('public/index.html', 'utf8'));
+  const document = dom.window.document;
+  assert.deepEqual([...document.querySelectorAll('.product-category > h2')].map(element => element.textContent), ['Kaliber .22', 'Tennhetter', 'Krutt', 'Kuler (spissar)', 'Ferdiglada patroner']);
+  assert.equal(document.querySelectorAll('.product-card').length, 33);
+  assert.equal(document.querySelectorAll('.price-missing').length, 3);
+  const cards = [...document.querySelectorAll('.product-card')];
+  const krutt = cards.find(card => card.querySelector('h3').textContent === 'Norma 19');
+  assert.match(krutt.textContent, /881,08 kr\s*\/ kg inkl\. mva/);
+  assert.match(krutt.textContent, /05\.12\.2025/);
+  assert.equal(krutt.querySelector('button').dataset.unit, 'kg');
+  const unavailable = cards.find(card => card.querySelector('h3').textContent === 'RWS 5333');
+  assert.match(unavailable.textContent, /Pris manglar/);
+  assert.equal(unavailable.querySelector('button'), null);
+  dom.window.close();
+});
+
+test('produkt i kvar kategori er sorterte etter pris, med manglande pris til slutt', async () => {
+  const dom = new JSDOM(await readFile('public/index.html', 'utf8'));
+  for (const category of dom.window.document.querySelectorAll('.product-category')) {
+    let previous = -Infinity;
+    let missingPrice = false;
+    for (const card of category.querySelectorAll('.product-card')) {
+      const button = card.querySelector('.add-product');
+      if (!button) {
+        missingPrice = true;
+        continue;
+      }
+      assert.equal(missingPrice, false, `${category.getAttribute('aria-label')}: pris etter manglande pris`);
+      const price = Number(button.dataset.price);
+      assert.ok(Number.isFinite(price) && price >= previous, `${category.getAttribute('aria-label')}: prisane er ikkje sorterte`);
+      previous = price;
+    }
+  }
+  dom.window.close();
+});
+
 test('skjemaet oppgir felta Zapier treng', async () => {
   const html = await readFile('public/handlekorg/index.html', 'utf8');
   assert.match(html, /name=utdeling/);

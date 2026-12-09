@@ -18,6 +18,7 @@ const cartLink = document.querySelector('#cart-link');
 const cartCount = document.querySelector('#cart-count');
 let selected = null;
 const money = amount => new Intl.NumberFormat('nn-NO', { style: 'currency', currency: 'NOK' }).format(amount);
+const cartTotal = () => [...cart.values()].reduce((sum, item) => sum + Math.round(item.price * 100) * item.quantity, 0) / 100;
 
 // The theme has no header action slot; move the site-specific controls into its existing action area.
 document.querySelector('[data-site-header] .ml-auto').prepend(document.querySelector('#app-header-actions'));
@@ -35,12 +36,12 @@ function renderCart() {
       document.querySelector('main').prepend(warning);
     }
     warning.textContent = 'Handlekorga kan ikkje lagrast i denne nettlesaren. Kontroller nettlesarinnstillingane og last sida på nytt.';
-    document.querySelectorAll('.add-product, #distribution button, #cart button').forEach(button => { button.disabled = true; });
+    document.querySelectorAll('.add-product, #product-confirm, #distribution button, #cart button').forEach(button => { button.disabled = true; });
     return false;
   }
-  const count = [...cart.values()].reduce((sum, item) => sum + item.quantity, 0);
+  const count = cart.size;
   cartCount.textContent = count;
-  cartLink.setAttribute('aria-label', `Handlekorg, ${count} ${count === 1 ? 'vare' : 'varer'}`);
+  cartLink.setAttribute('aria-label', `Handlekorg, ${count} produkt`);
   if (!cartElement) return true;
 
   cartElement.replaceChildren();
@@ -49,17 +50,17 @@ function renderCart() {
     const row = document.createElement('div');
     row.className = 'cart-row';
     const text = document.createElement('span');
-    text.textContent = `${name} – ${money(item.price)} per eining`;
+    text.textContent = `${name} – ${money(item.price)} per ${item.unit || 'stk'} inkl. mva`;
     const quantity = document.createElement('span');
     quantity.className = 'cart-quantity';
-    quantity.setAttribute('aria-label', `Tal på ${name}: ${item.quantity}`);
-    quantity.textContent = item.quantity;
+    quantity.setAttribute('aria-label', `Mengd ${name}: ${item.quantity} ${item.unit || 'stk'}`);
+    quantity.textContent = item.unit === 'kg' ? `${item.quantity} kg` : item.quantity;
     const minus = document.createElement('button');
     minus.type = 'button'; minus.textContent = '−';
-    minus.setAttribute('aria-label', `Fjern éin ${name}`);
+    minus.setAttribute('aria-label', item.unit === 'kg' ? `Fjern 1 kg av ${name}` : `Fjern éin ${name}`);
     const plus = document.createElement('button');
     plus.type = 'button'; plus.textContent = '+';
-    plus.setAttribute('aria-label', `Legg til éin ${name}`);
+    plus.setAttribute('aria-label', item.unit === 'kg' ? `Legg til 1 kg av ${name}` : `Legg til éin ${name}`);
     for (const [button, change] of [[minus, -1], [plus, 1]]) {
       button.addEventListener('click', () => {
         status.textContent = '';
@@ -69,7 +70,7 @@ function renderCart() {
         if (!renderCart()) return;
         document.querySelector('#cart-feedback').textContent = item.quantity === 0
           ? `${name} er fjerna frå handlekorga.`
-          : `${name}: ${item.quantity} i handlekorga.`;
+          : `${name}: ${item.quantity}${item.unit === 'kg' ? ' kg' : ''} i handlekorga.`;
         const replacement = [...cartElement.querySelectorAll('button')]
           .find(element => element.getAttribute('aria-label') === button.getAttribute('aria-label'));
         (replacement || document.querySelector('#cart-title')).focus();
@@ -77,33 +78,77 @@ function renderCart() {
     }
     row.append(text, minus, quantity, plus); cartElement.append(row);
   }
-  totalElement.textContent = `Totalt: ${money([...cart.values()].reduce((sum, item) => sum + item.price * item.quantity, 0))}`;
+  totalElement.textContent = `Totalt: ${money(cartTotal())}`;
   return true;
 }
 
-document.querySelectorAll('.add-product').forEach(button => {
-  let feedbackTimer;
-  button.addEventListener('click', () => {
-    const { name, price } = button.dataset;
-    const item = cart.get(name) || { price: Number(price), quantity: 0 };
-    item.quantity++; cart.set(name, item);
-    if (!renderCart()) return;
-    const check = button.querySelector('.added-check');
+const productDialog = document.querySelector('#product-dialog');
+if (productDialog) {
+  const quantity = document.querySelector('#product-quantity');
+  const quantityError = document.querySelector('#quantity-error');
+  let activeButton;
+  const feedbackTimers = new WeakMap();
+
+  document.querySelectorAll('.add-product').forEach(button => button.addEventListener('click', () => {
+    activeButton = button;
+    const { name, price, unit } = button.dataset;
+    const existing = cart.get(name);
+    const currentUnit = existing ? (existing.unit || 'stk') : unit;
+    const currentPrice = existing?.price ?? Number(price);
+    document.querySelector('#dialog-title').textContent = name;
+    document.querySelector('#dialog-price').textContent = `${money(currentPrice)} per ${currentUnit} inkl. mva${existing && (currentPrice !== Number(price) || currentUnit !== unit) ? ' – pris og eining frå handlekorga' : ''}`;
+    document.querySelector('#quantity-label').textContent = currentUnit === 'kg' ? 'Mengd (kg)' : 'Tal (stk)';
+    quantity.value = '1';
+    quantity.removeAttribute('aria-invalid');
+    quantityError.textContent = '';
+    productDialog.showModal();
+    quantity.focus();
+    quantity.select();
+  }));
+
+  document.querySelector('#product-cancel').addEventListener('click', () => productDialog.close());
+  productDialog.addEventListener('close', () => activeButton?.focus());
+  quantity.addEventListener('input', () => {
+    quantity.removeAttribute('aria-invalid');
+    quantityError.textContent = '';
+  });
+
+  document.querySelector('#product-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const amount = quantity.valueAsNumber;
+    const { name, price, unit } = activeButton.dataset;
+    const item = cart.get(name) || { price: Number(price), unit, quantity: 0 };
+    const currentCents = [...cart.values()].reduce((sum, entry) => sum + Math.round(entry.price * 100) * entry.quantity, 0);
+    if (!Number.isSafeInteger(amount) || amount < 1 || !Number.isSafeInteger(item.quantity + amount)
+      || !Number.isSafeInteger(currentCents + Math.round(item.price * 100) * amount)) {
+      quantity.setAttribute('aria-invalid', 'true');
+      quantityError.textContent = 'Skriv inn eit heiltal større enn null som ikkje gjer summen for stor.';
+      quantity.focus();
+      return;
+    }
+    item.quantity += amount; cart.set(name, item);
+    if (!renderCart()) {
+      quantityError.textContent = 'Handlekorga kan ikkje lagrast. Avbryt og kontroller nettlesarinnstillingane.';
+      return;
+    }
+    productDialog.close();
+    const check = activeButton.querySelector('.added-check');
     check.removeAttribute('hidden');
-    button.classList.add('is-added');
-    button.querySelector('span').textContent = 'Lagt i handlekorga';
+    activeButton.classList.add('is-added');
+    activeButton.querySelector('span').textContent = 'Lagt i handlekorga';
     cartCount.classList.remove('cart-updated');
     void cartCount.offsetWidth;
     cartCount.classList.add('cart-updated');
-    button.parentElement.querySelector('.add-status').textContent = `${item.quantity}stk ${name} er lagt til`;
-    clearTimeout(feedbackTimer);
-    feedbackTimer = setTimeout(() => {
+    activeButton.parentElement.querySelector('.add-status').textContent = `${item.quantity}${item.unit || 'stk'} ${name} er lagt til`;
+    const button = activeButton;
+    clearTimeout(feedbackTimers.get(button));
+    feedbackTimers.set(button, setTimeout(() => {
       check.setAttribute('hidden', '');
       button.classList.remove('is-added');
       button.querySelector('span').textContent = 'Legg i handlekorga';
-    }, 1500);
+    }, 1500));
   });
-});
+}
 
 if (form) {
   const search = document.querySelector('#search');
@@ -179,11 +224,11 @@ if (form) {
     try {
       const user = await getUser();
       if (!user) throw new Error('unauthorized');
-      const fields = new URLSearchParams({ 'form-name': 'utdeling', mottakar: selected.name, epost: selected.email, skyttarid: selected.id || '', produkt: JSON.stringify([...cart].map(([namn, item]) => ({ namn, pris: item.price, tal: item.quantity }))), total: String([...cart.values()].reduce((sum, item) => sum + item.price * item.quantity, 0)), utdelar: user.email || user.id });
+      const fields = new URLSearchParams({ 'form-name': 'utdeling', mottakar: selected.name, epost: selected.email, skyttarid: selected.id || '', produkt: JSON.stringify([...cart].map(([namn, item]) => ({ namn, pris: item.price, eining: item.unit || 'stk', tal: item.quantity }))), total: String(cartTotal()), utdelar: user.email || user.id });
       const response = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fields });
       if (!response.ok) throw new Error('submission failed');
       const count = [...cart.values()].reduce((sum, item) => sum + item.quantity, 0);
-      const total = [...cart.values()].reduce((sum, item) => sum + item.price * item.quantity, 0);
+      const total = cartTotal();
       status.textContent = `Utdelinga til ${selected.name} er registrert. ${count} ${count === 1 ? 'vare' : 'varer'} · ${money(total)}.`;
       status.classList.add('distribution-success');
       cart.clear(); selected = null; selectedText.textContent = ''; search.value = ''; changeRecipient.hidden = true;

@@ -16,7 +16,10 @@ collections:
             widget: list
             fields:
               - {label: Namn, name: namn, widget: string}
-              - {label: Pris per eining, name: pris, widget: number, value_type: float, min: 0}
+              - {label: Kategori, name: kategori, widget: string}
+              - {label: Priseining, name: eining, widget: select, options: ['stk', 'kg'], default: 'stk'}
+              - {label: Pris inkl. mva per eining, name: pris, widget: number, value_type: float, min: 0, step: 0.01, required: false}
+              - {label: Sist justert, name: sist_justert, widget: string, required: false, hint: 'Dato (DD.MM.ÅÅÅÅ) eller årstal'}
               - {label: Bilete, name: bilete, widget: image, required: false}
       - name: personar
         label: Personar
