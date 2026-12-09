@@ -163,8 +163,7 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
     assert.equal(options.body.get('epost'), 'ola@example.no');
     assert.equal(options.body.get('fodselsdato'), '1990-01-01');
     assert.equal(JSON.parse(options.body.get('produkt'))[0].tal, 1);
-    const nok = amount => new Intl.NumberFormat('nn-NO', { style: 'currency', currency: 'NOK' }).format(amount);
-    assert.equal(options.body.get('produkttekst'), `${add.dataset.name}: 1 ${add.dataset.unit} × ${nok(Number(add.dataset.price))} = ${nok(Number(add.dataset.price))}`);
+    assert.equal(options.body.get('produkttekst'), `${add.dataset.name}: 1 ${add.dataset.unit}`);
     return { ok: true };
   };
   form.dispatchEvent(new window.Event('submit', { cancelable: true }));
@@ -193,9 +192,11 @@ test('stadfestinga tel unike produkt, ikkje summen av mengdene', async () => {
   search.dispatchEvent(new window.Event('input'));
   window.document.querySelector('#results button').click();
   assert.equal(window.document.querySelector('#cart-count').textContent, '2');
-  window.fetch = async () => ({ ok: true });
+  let submittedFields;
+  window.fetch = async (_url, options) => { submittedFields = options.body; return { ok: true }; };
   window.document.querySelector('#distribution').dispatchEvent(new window.Event('submit', { cancelable: true }));
   await tick();
+  assert.equal(submittedFields.get('produkttekst'), 'Kuler: 400 stk\nKrutt: 110 kg');
   assert.match(window.document.querySelector('#submission-message').textContent, /2 varer ·/);
   assert.doesNotMatch(window.document.querySelector('#submission-message').textContent, /510/);
   window.close();
