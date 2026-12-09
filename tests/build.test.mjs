@@ -28,14 +28,32 @@ test('alle sidene ber søkjemotorar om ikkje å indeksere', async () => {
   }
 });
 
-test('nettstadkart blir ikkje generert i eit reint bygg', async () => {
+test('reint bygg utelèt nettstadkart og publiserer logo til innlogging', async () => {
   const destination = await mkdtemp(join(tmpdir(), 'leikanger-hugo-'));
   try {
     execFileSync('hugo', ['--minify', '--destination', destination], { stdio: 'pipe' });
     await assert.rejects(access(join(destination, 'sitemap.xml')), { code: 'ENOENT' });
+    await access(join(destination, 'login/logo.webp'));
   } finally {
     await rm(destination, { recursive: true, force: true });
   }
+});
+
+test('logoen er tilgjengeleg på innlogging og i toppteksten', async () => {
+  const login = new JSDOM(await readFile('public/login/index.html', 'utf8'));
+  assert.equal(login.window.document.querySelector('img.logo').getAttribute('src'), '/login/logo.webp');
+  assert.ok(login.window.document.querySelector('#login #email[required]'));
+  assert.ok(login.window.document.querySelector('#login #password[required]'));
+  assert.ok(login.window.document.querySelector('#invite[hidden] #new-password[required]'));
+  await access('public/login/logo.webp');
+  const home = new JSDOM(await readFile('public/index.html', 'utf8'));
+  const brand = home.window.document.querySelector('header a');
+  const logoPath = brand.querySelector('img').getAttribute('src');
+  assert.ok(brand.textContent.includes('Leikanger skyttarlag'));
+  assert.ok(logoPath.startsWith('/'));
+  await access(join('public', logoPath.slice(1)));
+  login.window.close();
+  home.window.close();
 });
 
 test('prislista viser kategoriar, einingar og produkt utan pris', async () => {

@@ -1,2 +1,4 @@
+{{ $loginLogo := (resources.Get "leikanger_skytterlag.png").Resize "x160 webp" | resources.Copy "login/logo.webp" }}
+{{ $publishedLogo := $loginLogo.RelPermalink }}
 <meta name="theme-color" content="#343e49">
 <link rel="manifest" href="/manifest.webmanifest">

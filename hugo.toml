@@ -9,6 +9,10 @@ disableKinds = ['sitemap']
   [cascade.params]
     robots = 'noindex, nofollow, noarchive'
 
+[params]
+  logo = 'leikanger_skytterlag.png'
+  logo_title = true
+
 [params.design]
   dominant = '#F7F8FA'
   surface = '#EFF1F3'
