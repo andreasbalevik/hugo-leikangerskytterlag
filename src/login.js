@@ -18,7 +18,7 @@ function inviteErrorMessage(error) {
     return 'Passordet vart ikkje godteke. Bruk minst 8 teikn og prøv att.';
   }
 
-  return 'Kunne ikkje aktivere kontoen. Prøv att, eller be administratoren sende ei ny invitasjon.';
+  return `Kunne ikkje aktivere kontoen (${detail || 'ukjend feil'}). Prøv att, eller be administratoren sende ei ny invitasjon.`;
 }
 
 try {

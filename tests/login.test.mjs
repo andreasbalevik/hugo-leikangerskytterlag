@@ -47,6 +47,19 @@ test('passordfeil ved aktivering ber brukaren bruke minst 8 teikn', async () => 
   window.close();
 });
 
+test('ukjend aktiveringsfeil viser serverens feilmelding', async () => {
+  const window = await page('https://example.no/login/', { type: 'invite', token: 'token-1' }, async () => {
+    throw new Error('A user with this email address has already been registered');
+  });
+
+  window.document.querySelector('#new-password').value = 'password123';
+  window.document.querySelector('#invite').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+
+  assert.match(window.document.querySelector('#message').textContent, /already been registered/);
+  window.close();
+});
+
 test('lenkefeil i adressa blir vist i staden for ei stum innloggingsside', async () => {
   const window = await page('https://example.no/login/#error_description=Email+link+is+invalid+or+has+expired', null, async () => null);
 
