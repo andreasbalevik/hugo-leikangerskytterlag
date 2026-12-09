@@ -221,6 +221,7 @@ test('feil ved sending av gjenopprettingslenke viser feilindikasjon og gjenoppre
   assert.equal(window.document.querySelector('#message').className, 'is-error');
   assert.equal(window.document.querySelector('#message').getAttribute('role'), 'alert');
   assert.match(window.document.querySelector('#message').textContent, /kontakt administratoren/);
+  assert.match(window.document.querySelector('#message').textContent, /\(network\)/);
   assert.equal(window.document.querySelector('#forgot button[type="submit"]').disabled, false);
   window.close();
 });
