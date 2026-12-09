@@ -6,6 +6,8 @@ public_folder: /bilete
 collections:
   - name: data
     label: Register
+    editor:
+      preview: false
     files:
       - name: produkt
         label: Produkt

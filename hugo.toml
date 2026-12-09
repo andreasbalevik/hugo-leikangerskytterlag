@@ -14,6 +14,12 @@ disableKinds = ['sitemap']
   logo_title = true
 
 [[params.footer.columns]]
+  title = 'Eksport'
+  [[params.footer.columns.links]]
+    label = 'Eksport til Excel'
+    url = '/eksport/'
+
+[[params.footer.columns]]
   title = 'Administrator'
   [[params.footer.columns.links]]
     label = 'andreasbalevik@gmail.com'

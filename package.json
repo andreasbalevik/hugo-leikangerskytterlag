@@ -14,7 +14,8 @@
   },
   "dependencies": {
     "@netlify/identity": "^2.0.1",
-    "@tailwindcss/typography": "^0.5.19"
+    "@tailwindcss/typography": "^0.5.19",
+    "exceljs": "^4.4.0"
   },
   "overrides": {
     "postcss-selector-parser": "^6.1.5"

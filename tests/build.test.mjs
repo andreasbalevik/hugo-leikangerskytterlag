@@ -18,7 +18,7 @@ test('tilgangsreglane krev medlemsrolle for alle andre stiar enn innlogginga', a
 test('alle sidene ber søkjemotorar om ikkje å indeksere', async () => {
   const config = await readFile('netlify.toml', 'utf8');
   assert.match(config, /X-Robots-Tag = "noindex, nofollow, noarchive"/);
-  for (const path of ['public/index.html', 'public/handlekorg/index.html', 'public/404.html', 'public/login/index.html', 'public/admin/index.html']) {
+  for (const path of ['public/index.html', 'public/handlekorg/index.html', 'public/eksport/index.html', 'public/404.html', 'public/login/index.html', 'public/admin/index.html']) {
     const html = await readFile(path, 'utf8');
     const dom = new JSDOM(html);
     const tags = [...dom.window.document.querySelectorAll('meta[name="robots"]')];
@@ -69,7 +69,7 @@ test('logoen er tilgjengeleg på innlogging og i toppteksten', async () => {
 });
 
 test('kontaktinformasjon til administrator er berre i footeren på verna sider', async () => {
-  for (const path of ['public/index.html', 'public/handlekorg/index.html']) {
+  for (const path of ['public/index.html', 'public/handlekorg/index.html', 'public/eksport/index.html']) {
     const dom = new JSDOM(await readFile(path, 'utf8'));
     const footer = dom.window.document.querySelector('footer');
     assert.ok(footer.textContent.includes('Administrator'));
@@ -83,6 +83,17 @@ test('kontaktinformasjon til administrator er berre i footeren på verna sider',
   assert.equal(credit.querySelector('a[href^="mailto:"], a[href^="tel:"]'), null);
   assert.ok(credit.textContent.includes('Nettside levert av Balevik IT'));
   login.window.close();
+});
+
+test('eksportsida ligg i footeren og hentar regnearket for valt år', async () => {
+  const dom = new JSDOM(await readFile('public/eksport/index.html', 'utf8'));
+  const document = dom.window.document;
+  const form = document.querySelector('#export');
+  assert.equal(form.getAttribute('action'), '/.netlify/functions/eksport');
+  assert.equal(form.getAttribute('method'), 'get');
+  assert.ok(form.querySelector('input[name="year"][required]'));
+  assert.ok(document.querySelector('footer a[href="/eksport/"]'));
+  dom.window.close();
 });
 
 test('feilmeldingar kjem før felta dei gjeld', async () => {
@@ -185,4 +196,9 @@ test('CMS-en krev fødselsdato og lèt varelager bli registrert per produkt', as
   assert.match(config, /name: fodselsdato, widget: date, required: true/);
   assert.match(config, /name: lager, widget: number, value_type: int, min: 0, required: false/);
   assert.match(config, /name: varetelling, widget: string, required: false/);
+});
+
+test('CMS-en viser ikkje førehandsvising for innhaldet', async () => {
+  const config = await readFile('static/admin/config.yml', 'utf8');
+  assert.match(config, /editor:\n\s+preview: false/);
 });

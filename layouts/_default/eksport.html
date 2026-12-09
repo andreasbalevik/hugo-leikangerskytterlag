@@ -1,0 +1,17 @@
+{{ define "main" }}
+<section class="container export-page">
+  <div class="page-heading">
+    <div>
+      <h1>Eksport</h1>
+      <p>Last ned utdelingar for eitt år om gongen som regneark.</p>
+    </div>
+  </div>
+
+  <form id="export" class="export-panel" action="/.netlify/functions/eksport" method="get">
+    <label for="export-year">År</label>
+    <input id="export-year" name="year" type="number" inputmode="numeric" min="2000" max="2100" step="1" value="{{ now.Year }}" required aria-describedby="export-hint">
+    <p id="export-hint" class="checkout-hint">Fila inneheld éi rad per produkt: skyttar, dato, type, antall, stk pris, pris og utdelar. Berre utdelingar som er registrerte i Netlify-skjemaet kjem med.</p>
+    <button type="submit">Last ned regneark</button>
+  </form>
+</section>
+{{ end }}
