@@ -119,14 +119,26 @@ test('utløpt gjenopprettingslenke blir forklart som gjenoppretting, ikkje invit
   window.close();
 });
 
-test('«Glemt passordet?» sender gjenopprettingslenke til e-posten brukaren har skrive', async () => {
+function submitForgot(window) {
+  window.document.querySelector('#forgot').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  return tick();
+}
+
+test('«Glemt passordet?» opnar eige skjema med e-posten frå innlogginga og sender lenka derifrå', async () => {
   const window = await page('https://example.no/login/', null, async () => null);
   let requested;
   window.__requestPasswordRecovery = async email => { requested = email; };
 
   window.document.querySelector('#email').value = 'skyttar@example.no';
   window.document.querySelector('#forgot-password').click();
-  await tick();
+
+  assert.equal(window.document.querySelector('#login').hidden, true);
+  assert.equal(window.document.querySelector('#forgot').hidden, false);
+  assert.equal(window.document.querySelector('#recovery-email').value, 'skyttar@example.no');
+  assert.equal(window.document.activeElement, window.document.querySelector('#recovery-email'));
+  assert.equal(window.document.querySelector('.hint'), null);
+
+  await submitForgot(window);
 
   assert.equal(requested, 'skyttar@example.no');
   assert.match(window.document.querySelector('#message').textContent, /lenke for å tilbakestille passordet er sendt/);
@@ -134,23 +146,25 @@ test('«Glemt passordet?» sender gjenopprettingslenke til e-posten brukaren har
   // Suksess skal ikkje visast med feilindikasjonen.
   assert.equal(window.document.querySelector('#message').className, 'is-success');
   assert.equal(window.document.querySelector('#message').getAttribute('role'), 'status');
-  assert.equal(window.document.querySelector('#forgot-password').disabled, false);
-  assert.equal(window.document.querySelector('#forgot-password').textContent, 'Glemt passordet?');
+  const button = window.document.querySelector('#forgot button[type="submit"]');
+  assert.equal(button.disabled, false);
+  assert.equal(button.textContent, 'Send lenke for nytt passord');
   window.close();
 });
 
-test('«Glemt passordet?» utan e-post sender ingenting og gir rettleiande beskjed', async () => {
+test('«Glemt passordet?» utan e-post i innlogginga opnar tomt skjema og sending utan e-post sender ingenting', async () => {
   const window = await page('https://example.no/login/', null, async () => null);
   let requested;
   window.__requestPasswordRecovery = async email => { requested = email; };
 
   window.document.querySelector('#forgot-password').click();
-  await tick();
+  assert.equal(window.document.querySelector('#recovery-email').value, '');
+  await submitForgot(window);
 
   assert.equal(requested, undefined);
-  assert.match(window.document.querySelector('#message').textContent, /Skriv e-postadressa di øvst/);
+  assert.match(window.document.querySelector('#message').textContent, /Skriv e-postadressa di,/);
   assert.equal(window.document.querySelector('#message').className, 'is-info');
-  assert.equal(window.document.activeElement, window.document.querySelector('#email'));
+  assert.equal(window.document.activeElement, window.document.querySelector('#recovery-email'));
   window.close();
 });
 
@@ -161,24 +175,25 @@ test('«Glemt passordet?» med ugyldig e-postformat sender ingenting', async () 
 
   window.document.querySelector('#email').value = 'ikkje-e-post';
   window.document.querySelector('#forgot-password').click();
-  await tick();
+  await submitForgot(window);
 
   assert.equal(requested, undefined);
   assert.match(window.document.querySelector('#message').textContent, /ikkje gyldig/);
-  assert.equal(window.document.activeElement, window.document.querySelector('#email'));
+  assert.equal(window.document.activeElement, window.document.querySelector('#recovery-email'));
   window.close();
 });
 
-test('«Glemt passordet?» viser ventetilstand og hindrar dobbeltklikk under sending', async () => {
+test('eige skjema viser ventetilstand og hindrar dobbel innsending under sending', async () => {
   const window = await page('https://example.no/login/', null, async () => null);
   let calls = 0;
   let resolveSend;
   window.__requestPasswordRecovery = () => { calls++; return new Promise(resolve => { resolveSend = resolve; }); };
 
-  const button = window.document.querySelector('#forgot-password');
   window.document.querySelector('#email').value = 'skyttar@example.no';
-  button.click();
-  button.click();
+  window.document.querySelector('#forgot-password').click();
+  const button = window.document.querySelector('#forgot button[type="submit"]');
+  window.document.querySelector('#forgot').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  window.document.querySelector('#forgot').dispatchEvent(new window.Event('submit', { cancelable: true }));
 
   assert.equal(button.disabled, true);
   assert.match(button.textContent, /Sender lenke/);
@@ -189,7 +204,7 @@ test('«Glemt passordet?» viser ventetilstand og hindrar dobbeltklikk under sen
 
   assert.equal(calls, 1);
   assert.equal(button.disabled, false);
-  assert.equal(button.textContent, 'Glemt passordet?');
+  assert.equal(button.textContent, 'Send lenke for nytt passord');
   assert.equal(window.document.querySelector('#message').className, 'is-success');
   window.close();
 });
@@ -198,15 +213,27 @@ test('feil ved sending av gjenopprettingslenke viser feilindikasjon og gjenoppre
   const window = await page('https://example.no/login/', null, async () => null);
   window.__requestPasswordRecovery = async () => { throw new Error('network'); };
 
-  const button = window.document.querySelector('#forgot-password');
   window.document.querySelector('#email').value = 'skyttar@example.no';
-  button.click();
-  await tick(); await tick();
+  window.document.querySelector('#forgot-password').click();
+  await submitForgot(window);
+  await tick();
 
   assert.equal(window.document.querySelector('#message').className, 'is-error');
   assert.equal(window.document.querySelector('#message').getAttribute('role'), 'alert');
   assert.match(window.document.querySelector('#message').textContent, /kontakt administratoren/);
-  assert.equal(button.disabled, false);
+  assert.equal(window.document.querySelector('#forgot button[type="submit"]').disabled, false);
+  window.close();
+});
+
+test('«Tilbake til innlogging» viser innloggingsskjemaet att', async () => {
+  const window = await page('https://example.no/login/', null, async () => null);
+
+  window.document.querySelector('#forgot-password').click();
+  window.document.querySelector('#back-to-login').click();
+
+  assert.equal(window.document.querySelector('#forgot').hidden, true);
+  assert.equal(window.document.querySelector('#login').hidden, false);
+  assert.equal(window.document.activeElement, window.document.querySelector('#forgot-password'));
   window.close();
 });
 

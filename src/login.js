@@ -4,6 +4,8 @@ const loginForm = document.querySelector('#login');
 const inviteForm = document.querySelector('#invite');
 const emailInput = document.querySelector('#email');
 const forgotButton = document.querySelector('#forgot-password');
+const forgotForm = document.querySelector('#forgot');
+const recoveryEmailInput = document.querySelector('#recovery-email');
 const newPasswordInput = document.querySelector('#new-password');
 
 function setMessage(text, kind = 'error') {
@@ -91,24 +93,45 @@ loginForm.addEventListener('submit', async event => {
   try { enter(await withPending(event.currentTarget.querySelector('button[type="submit"]'), 'Loggar inn …', () => login(emailInput.value, document.querySelector('#password').value))); }
   catch { setMessage('Kunne ikkje logge inn. Kontroller e-post og passord, eller prøv att seinare.'); }
 });
-forgotButton.addEventListener('click', async () => {
-  if (forgotButton.disabled) return;
+function clearMessage() {
+  message.className = '';
+  message.textContent = '';
+}
+
+forgotButton.addEventListener('click', () => {
   const email = emailInput.value.trim();
-  emailInput.value = email;
+  if (email) recoveryEmailInput.value = email;
+  clearMessage();
+  loginForm.hidden = true;
+  forgotForm.hidden = false;
+  recoveryEmailInput.focus();
+});
+document.querySelector('#back-to-login').addEventListener('click', () => {
+  clearMessage();
+  forgotForm.hidden = true;
+  loginForm.hidden = false;
+  forgotButton.focus();
+});
+forgotForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+  if (submitButton.disabled) return;
+  const email = recoveryEmailInput.value.trim();
+  recoveryEmailInput.value = email;
   if (!email) {
-    setMessage('Skriv e-postadressa di øvst, og trykk deretter på «Glemt passordet?» att.', 'info');
-    emailInput.focus();
+    setMessage('Skriv e-postadressa di, og trykk deretter på «Send lenke for nytt passord».', 'info');
+    recoveryEmailInput.focus();
     return;
   }
-  if (!emailInput.checkValidity()) {
+  if (!recoveryEmailInput.checkValidity()) {
     setMessage('E-postadressa ser ikkje gyldig ut. Kontroller adressa og prøv att.', 'info');
-    emailInput.focus();
-    emailInput.select?.();
+    recoveryEmailInput.focus();
+    recoveryEmailInput.select?.();
     return;
   }
   try {
     setMessage(`Sender lenke for å tilbakestille passordet til ${email} …`, 'info');
-    await withPending(forgotButton, 'Sender lenke …', () => requestPasswordRecovery(email));
+    await withPending(submitButton, 'Sender lenke …', () => requestPasswordRecovery(email));
     setMessage(`Ei lenke for å tilbakestille passordet er sendt til ${email}. Følg lenka i e-posten for å velje nytt passord. Ser du ikkje e-posten, sjekk søppelpostmappa.`, 'success');
   } catch { setMessage('Kunne ikkje sende lenka for å tilbakestille passordet. Kontroller e-postadressa og prøv att seinare, eller kontakt administratoren dersom problemet vedheld.'); }
 });

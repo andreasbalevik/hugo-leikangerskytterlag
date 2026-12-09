@@ -20,11 +20,11 @@
     input { display: block; width: 100%; min-height: 3rem; margin-bottom: 1.25rem; padding: 0.75rem; border: 1px solid #8a939c; border-radius: 0.375rem; background: #fff; color: #252c33; font: inherit; }
     button { width: 100%; min-height: 3rem; padding: 0.75rem; border: 1px solid #343e49; border-radius: 0.375rem; background: #343e49; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     button:hover { background: #222a32; }
-    #forgot-password { width: auto; min-height: 2.75rem; margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: none; border: none; color: #343e49; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
-    #forgot-password:hover { background: none; color: #222a32; }
+    #forgot-password, #back-to-login { width: auto; min-height: 2.75rem; margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: none; border: none; color: #343e49; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+    #forgot-password:hover, #back-to-login:hover { background: none; color: #222a32; }
     button:disabled { cursor: progress; opacity: 0.65; }
-    .hint { margin: 0.25rem 0 0; font-size: 0.875rem; color: #515b65; }
     #invite h2 { margin: 0 0 0.5rem; font-size: 1.25rem; line-height: 1.3; }
+    #forgot h2 { margin: 0 0 1.25rem; font-size: 1.25rem; line-height: 1.3; }
     #invite-intro { margin: 0 0 1.25rem; }
     input:focus-visible, button:focus-visible { outline: 3px solid #4d6378; outline-offset: 3px; }
     #message:not(:empty) { margin: 0 0 1.25rem; padding: 1rem; border: 1px solid #d5a4a4; border-radius: 0.375rem; background: #fff1f1; color: #7b2020; font-weight: 600; }
@@ -52,7 +52,13 @@
         <input id="password" type="password" autocomplete="current-password" required>
         <button type="submit">Logg inn</button>
         <button id="forgot-password" type="button">Glemt passordet?</button>
-        <p class="hint">Skriv e-postadressa øvst før du trykkjer – lenka for nytt passord blir sendt dit.</p>
+      </form>
+      <form id="forgot" hidden>
+        <h2>Glemt passordet?</h2>
+        <label for="recovery-email">E-post</label>
+        <input id="recovery-email" type="email" autocomplete="username" required>
+        <button type="submit">Send lenke for nytt passord</button>
+        <button id="back-to-login" type="button">Tilbake til innlogging</button>
       </form>
       <form id="invite" hidden>
         <h2 id="invite-heading">Vel passord</h2>
