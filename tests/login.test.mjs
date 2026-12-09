@@ -254,6 +254,23 @@ test('«Tilbake til innlogging» viser innloggingsskjemaet att', async () => {
   window.close();
 });
 
+test('meldingsboksen viser rett farge for kvar tilstand', async () => {
+  const window = await page('https://example.no/login/', null, async () => null);
+  const message = window.document.querySelector('#message');
+  const expected = {
+    'is-error': 'rgb(253, 236, 236)',
+    'is-success': 'rgb(233, 245, 233)',
+    'is-info': 'rgb(232, 239, 245)',
+  };
+
+  for (const [kind, background] of Object.entries(expected)) {
+    message.className = kind;
+    message.textContent = 'Testmelding';
+    assert.equal(window.getComputedStyle(message).backgroundColor, background, kind);
+  }
+  window.close();
+});
+
 test('gjenoppretting forklarer kvifor brukaren ser passordskjemaet', async () => {
   const window = await page(
     'https://example.no/',
