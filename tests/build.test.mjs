@@ -28,6 +28,14 @@ test('alle sidene ber søkjemotorar om ikkje å indeksere', async () => {
   }
 });
 
+test('CMS-en lastar config.yml frå absolutt sti uavhengig av om adressa har skråstrek', async () => {
+  const dom = new JSDOM(await readFile('public/admin/index.html', 'utf8'));
+  const link = dom.window.document.querySelector('link[rel="cms-config-url"]');
+  assert.equal(link.getAttribute('href'), '/admin/config.yml');
+  assert.equal(link.type, 'text/yaml');
+  dom.window.close();
+});
+
 test('reint bygg utelèt nettstadkart og publiserer logo til innlogging', async () => {
   const destination = await mkdtemp(join(tmpdir(), 'leikanger-hugo-'));
   try {
