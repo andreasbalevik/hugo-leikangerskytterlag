@@ -25,7 +25,10 @@ test('berre innloggingssida slepp gjennom før medlemsporten', async () => {
 
 test('alle sidene ber søkjemotorar om ikkje å indeksere', async () => {
   const config = await readFile('netlify.toml', 'utf8');
-  assert.match(config, /X-Robots-Tag = "noindex, nofollow, noarchive"/);
+  assert.match(config, /X-Robots-Tag = "noindex, nofollow, noarchive, nosnippet, noimageindex"/);
+  const robotsTxt = await readFile('public/robots.txt', 'utf8');
+  assert.match(robotsTxt, /User-agent: \*/);
+  assert.match(robotsTxt, /Disallow: \//);
   for (const path of ['public/index.html', 'public/handlekorg/index.html', 'public/eksport/index.html', 'public/logg/index.html', 'public/404.html', 'public/login/index.html', 'public/admin/index.html']) {
     const html = await readFile(path, 'utf8');
     const dom = new JSDOM(html);

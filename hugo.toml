@@ -7,7 +7,7 @@ disableKinds = ['sitemap']
 
 [[cascade]]
   [cascade.params]
-    robots = 'noindex, nofollow, noarchive'
+    robots = 'noindex, nofollow, noarchive, nosnippet, noimageindex'
 
 [params]
   logo = 'leikanger_skytterlag.png'
