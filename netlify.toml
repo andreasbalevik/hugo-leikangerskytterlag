@@ -15,6 +15,12 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
 
 [[redirects]]
+  from = "/login"
+  to = "/login/"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/login/*"
   to = "/login/:splat"
   status = 200

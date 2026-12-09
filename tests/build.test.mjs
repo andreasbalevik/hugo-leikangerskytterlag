@@ -20,7 +20,7 @@ test('berre innloggingssida slepp gjennom før medlemsporten', async () => {
   const rules = config.split('[[redirects]]').slice(1);
   const gate = rules.findIndex(rule => rule.includes('Role = ["medlem"]'));
   const ungated = rules.slice(0, gate).map(rule => rule.match(/from = "[^"]+"/)[0]);
-  assert.deepEqual(ungated, ['from = "/login/*"']);
+  assert.deepEqual(ungated, ['from = "/login"', 'from = "/login/*"']);
 });
 
 test('alle sidene ber søkjemotorar om ikkje å indeksere', async () => {

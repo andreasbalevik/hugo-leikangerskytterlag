@@ -20,6 +20,8 @@
     input { display: block; width: 100%; min-height: 3rem; margin-bottom: 1.25rem; padding: 0.75rem; border: 1px solid #8a939c; border-radius: 0.375rem; background: #fff; color: #252c33; font: inherit; }
     button { width: 100%; min-height: 3rem; padding: 0.75rem; border: 1px solid #343e49; border-radius: 0.375rem; background: #343e49; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
     button:hover { background: #222a32; }
+    #forgot-password { width: auto; margin-top: 0.75rem; padding: 0.5rem 0.75rem; background: none; border: none; color: #343e49; font-weight: 600; text-decoration: underline; }
+    #forgot-password:hover { background: none; color: #222a32; }
     input:focus-visible, button:focus-visible { outline: 3px solid #4d6378; outline-offset: 3px; }
     #message:not(:empty) { margin: 0 0 1.25rem; padding: 1rem; border: 1px solid #d5a4a4; border-radius: 0.375rem; background: #fff1f1; color: #7b2020; font-weight: 600; }
     .credit { margin-top: 1rem; text-align: center; font-size: 0.875rem; }
@@ -42,6 +44,7 @@
         <label for="password">Passord</label>
         <input id="password" type="password" autocomplete="current-password" required>
         <button type="submit">Logg inn</button>
+        <button id="forgot-password" type="button">Glemt passordet?</button>
       </form>
       <form id="invite" hidden>
         <label for="new-password">Vel passord (minst 8 teikn)</label>

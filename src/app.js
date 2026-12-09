@@ -306,7 +306,7 @@ if (form) {
   });
 }
 document.querySelector('#logout').addEventListener('click', async () => {
-  await logout();
+  try { await logout(); } catch { /* Gå til innlogginga likevel om tenaren ikkje svarar. */ }
   sessionStorage.removeItem(storageKey);
   location.href = '/login/';
 });
