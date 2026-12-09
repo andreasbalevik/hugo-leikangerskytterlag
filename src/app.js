@@ -264,7 +264,7 @@ if (form) {
     try {
       const user = await getUser();
       if (!user) throw new Error('unauthorized');
-      const fields = new URLSearchParams({ 'form-name': 'utdeling', mottakar: selected.name, epost: selected.email, skyttarid: selected.id || '', produkt: JSON.stringify([...cart].map(([namn, item]) => ({ namn, pris: item.price, eining: item.unit || 'stk', tal: item.quantity }))), total: String(cartTotal()), utdelar: user.email || user.id });
+      const fields = new URLSearchParams({ 'form-name': 'utdeling', mottakar: selected.name, epost: selected.email, skyttarid: selected.id || '', fodselsdato: selected.fodselsdato || '', produkt: JSON.stringify([...cart].map(([namn, item]) => ({ namn, pris: item.price, eining: item.unit || 'stk', tal: item.quantity }))), total: String(cartTotal()), utdelar: user.email || user.id });
       const response = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: fields });
       if (!response.ok) throw new Error('submission failed');
       const count = [...cart.values()].reduce((sum, item) => sum + item.quantity, 0);

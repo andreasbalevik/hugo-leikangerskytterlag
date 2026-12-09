@@ -32,7 +32,7 @@
       </section>
       <form id="distribution" name="utdeling" method="POST" data-netlify="true">
         <input type="hidden" name="form-name" value="utdeling">
-        <input type="hidden" name="mottakar"><input type="hidden" name="epost"><input type="hidden" name="skyttarid"><input type="hidden" name="produkt"><input type="hidden" name="total"><input type="hidden" name="utdelar">
+        <input type="hidden" name="mottakar"><input type="hidden" name="epost"><input type="hidden" name="skyttarid"><input type="hidden" name="fodselsdato"><input type="hidden" name="produkt"><input type="hidden" name="total"><input type="hidden" name="utdelar">
         <button type="submit">Registrer utdeling</button>
       </form>
     </div>
@@ -44,6 +44,6 @@
       <button id="submission-close" type="button">Lukk</button>
     </div>
   </dialog>
-  <div id="people" hidden>{{ range hugo.Data.personar.personar }}<span data-name="{{ .namn }}" data-email="{{ .epost }}" data-id="{{ .skyttarid }}"></span>{{ end }}</div>
+  <div id="people" hidden>{{ range hugo.Data.personar.personar }}<span data-name="{{ .namn }}" data-email="{{ .epost }}" data-id="{{ .skyttarid }}" data-fodselsdato="{{ .fodselsdato }}"></span>{{ end }}</div>
 </section>
 {{ end }}

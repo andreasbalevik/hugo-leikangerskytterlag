@@ -30,6 +30,7 @@
           <p class="product-price">Pris manglar</p>
           {{ end }}
           {{ with .sist_justert }}<p class="price-adjusted">Sist justert: {{ . }}</p>{{ end }}
+          {{ if ne .lager nil }}<p class="product-stock">På lager: {{ .lager }} {{ .eining }}</p>{{ end }}
           {{ if ne .pris nil }}
           <button class="add-product" type="button" data-name="{{ .namn }}" data-price="{{ .pris }}" data-unit="{{ .eining }}">
             <span>Legg i handlekorga</span>

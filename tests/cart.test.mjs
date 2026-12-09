@@ -127,7 +127,7 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   const html = await readFile('public/handlekorg/index.html', 'utf8');
   const dom = new JSDOM(html, { url: 'https://example.no/', runScripts: 'outside-only' });
   const window = dom.window;
-  window.document.querySelector('#people').innerHTML = '<span data-name="Ola" data-email="ola@example.no" data-id="123"></span>';
+  window.document.querySelector('#people').innerHTML = '<span data-name="Ola" data-email="ola@example.no" data-id="123" data-fodselsdato="1990-01-01"></span>';
   window.sessionStorage.setItem('handlekorg', home.sessionStorage.getItem('handlekorg'));
   installDialogSupport(window);
   window.eval(script);
@@ -161,6 +161,7 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   assert.equal(dialog.open, false);
   window.fetch = async (_url, options) => {
     assert.equal(options.body.get('epost'), 'ola@example.no');
+    assert.equal(options.body.get('fodselsdato'), '1990-01-01');
     assert.equal(JSON.parse(options.body.get('produkt'))[0].tal, 1);
     return { ok: true };
   };

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -140,7 +140,37 @@ test('produkt i kvar kategori er sorterte etter pris, med manglande pris til slu
 test('skjemaet oppgir felta Zapier treng', async () => {
   const html = await readFile('public/handlekorg/index.html', 'utf8');
   assert.match(html, /name=utdeling/);
-  for (const field of ['mottakar', 'epost', 'skyttarid', 'produkt', 'total', 'utdelar']) {
+  for (const field of ['mottakar', 'epost', 'skyttarid', 'fodselsdato', 'produkt', 'total', 'utdelar']) {
     assert.ok(html.includes(`name=${field}`), `manglar ${field}`);
   }
+});
+
+test('prislista viser varelager når det er registrert', async () => {
+  const path = 'data/produkt.yml';
+  const original = await readFile(path, 'utf8');
+  const destination = await mkdtemp(join(tmpdir(), 'leikanger-lager-'));
+  try {
+    assert.equal(/^\s+lager:/m.test(original), false, 'testen krev at lager ikkje er sett i data/produkt.yml');
+    const setStock = (yaml, name, amount) => yaml.replace(
+      new RegExp(`^( *- namn: "?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"?)$`, 'm'),
+      `$1\n    lager: ${amount}`);
+    await writeFile(path, setStock(setStock(original, 'Geco 22LR', 12), 'Norma TAC-22', 0));
+    execFileSync('hugo', ['--minify', '--destination', destination], { stdio: 'pipe' });
+    const dom = new JSDOM(await readFile(join(destination, 'index.html'), 'utf8'));
+    const cards = [...dom.window.document.querySelectorAll('.product-card')];
+    const stock = name => cards.find(card => card.querySelector('h3').textContent === name).querySelector('.product-stock');
+    assert.match(stock('Geco 22LR').textContent, /På lager: 12 stk/);
+    assert.match(stock('Norma TAC-22').textContent, /På lager: 0 stk/);
+    assert.equal(stock('Norma Match (Tidl. Norma 2)'), null);
+    dom.window.close();
+  } finally {
+    await writeFile(path, original);
+    await rm(destination, { recursive: true, force: true });
+  }
+});
+
+test('CMS-en krev fødselsdato og lèt varelager bli registrert per produkt', async () => {
+  const config = await readFile('static/admin/config.yml', 'utf8');
+  assert.match(config, /name: fodselsdato, widget: date, required: true/);
+  assert.match(config, /name: lager, widget: number, value_type: int, min: 0, required: false/);
 });

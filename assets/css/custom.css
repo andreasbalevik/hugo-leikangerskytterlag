@@ -38,7 +38,7 @@
 .product-card { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #dce0e4; border-radius: 0.75rem; background: #fff; box-shadow: 0 4px 18px rgb(37 44 51 / 0.05); }
 .product-content { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 1.5rem; }
 .product-content h3 { margin: 0; color: #252c33; font-size: 1.25rem; font-weight: 650; line-height: 1.3; }
-.price-adjusted, .price-missing { margin: 0 0 1rem; color: #515b65; font-size: 0.875rem; }
+.price-adjusted, .price-missing, .product-stock { margin: 0 0 1rem; color: #515b65; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 .product-price { margin: 0.75rem 0 1.75rem; color: #252c33; font-size: 1.375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .product-price span { color: #515b65; font-size: 0.875rem; font-weight: 400; }
 
