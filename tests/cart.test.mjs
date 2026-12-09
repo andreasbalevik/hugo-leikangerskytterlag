@@ -183,6 +183,22 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   home.close(); window.close();
 });
 
+test('stadfestinga tel unike produkt, ikkje summen av mengdene', async () => {
+  const cart = JSON.stringify([['Kuler', { price: 1.24, quantity: 400 }], ['Krutt', { price: 0.5, unit: 'kg', quantity: 110 }]]);
+  const window = await page('public/handlekorg/index.html', cart);
+  const search = window.document.querySelector('#search');
+  search.value = 'Andreas Balevik';
+  search.dispatchEvent(new window.Event('input'));
+  window.document.querySelector('#results button').click();
+  assert.equal(window.document.querySelector('#cart-count').textContent, '2');
+  window.fetch = async () => ({ ok: true });
+  window.document.querySelector('#distribution').dispatchEvent(new window.Event('submit', { cancelable: true }));
+  await tick();
+  assert.match(window.document.querySelector('#submission-message').textContent, /2 varer ·/);
+  assert.doesNotMatch(window.document.querySelector('#submission-message').textContent, /510/);
+  window.close();
+});
+
 test('etter feil kan ein lukke og sende på nytt med same innhald', async () => {
   const cart = JSON.stringify([['Kuler', { price: 100, quantity: 1 }]]);
   const window = await page('public/handlekorg/index.html', cart);
