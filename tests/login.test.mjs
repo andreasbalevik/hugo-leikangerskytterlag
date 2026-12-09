@@ -226,6 +226,22 @@ test('feil ved sending av gjenopprettingslenke viser feilindikasjon og gjenoppre
   window.close();
 });
 
+test('rate limit frå Identity fortel at lenka allereie er sendt og at brukaren må vente', async () => {
+  const window = await page('https://example.no/login/', null, async () => null);
+  window.__requestPasswordRecovery = async () => { throw new Error('Rate limit exceeded, try again later'); };
+
+  window.document.querySelector('#email').value = 'skyttar@example.no';
+  window.document.querySelector('#forgot-password').click();
+  await submitForgot(window);
+  await tick();
+
+  assert.match(window.document.querySelector('#message').textContent, /allereie sendt til skyttar@example\.no/);
+  assert.match(window.document.querySelector('#message').textContent, /15 minutt/);
+  assert.doesNotMatch(window.document.querySelector('#message').textContent, /Kontroller e-postadressa/);
+  assert.equal(window.document.querySelector('#message').className, 'is-info');
+  window.close();
+});
+
 test('«Tilbake til innlogging» viser innloggingsskjemaet att', async () => {
   const window = await page('https://example.no/login/', null, async () => null);
 

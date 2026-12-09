@@ -134,8 +134,12 @@ forgotForm.addEventListener('submit', async event => {
     await withPending(submitButton, 'Sender lenke …', () => requestPasswordRecovery(email));
     setMessage(`Ei lenke for å tilbakestille passordet er sendt til ${email}. Følg lenka i e-posten for å velje nytt passord. Ser du ikkje e-posten, sjekk søppelpostmappa.`, 'success');
   } catch (error) {
-    console.error(error);
     const detail = String(error?.message ?? '').trim();
+    if (/rate limit/i.test(detail)) {
+      setMessage(`Ei lenke er allereie sendt til ${email}. Sjekk e-posten (òg søppelpostmappa) og følg lenka der. Treng du ei ny lenke, vent minst 15 minutt før du prøver att.`, 'info');
+      return;
+    }
+    console.error(error);
     setMessage(`Kunne ikkje sende lenka for å tilbakestille passordet${detail ? ` (${detail})` : ''}. Kontroller e-postadressa og prøv att seinare, eller kontakt administratoren dersom problemet vedheld.`);
   }
 });
