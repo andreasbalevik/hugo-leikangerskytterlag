@@ -24,5 +24,5 @@ try {
 loginForm.addEventListener('submit', async event => {
   event.preventDefault();
   try { enter(await login(document.querySelector('#email').value, document.querySelector('#password').value)); }
-  catch { message.textContent = 'Kunne ikkje logge inn. Kontroller e-post og passord.'; }
+  catch { message.textContent = 'Kunne ikkje logge inn. Kontroller e-post og passord, eller prøv att seinare.'; }
 });

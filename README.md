@@ -1,6 +1,6 @@
 # Leikanger skyttarlag
 
-Hugo-nettside for registrering av utdelingar. Prisane er eksempel og må rettast i CMS før bruk. Produktbilete må leggjast inn av laget. Logg, korrigering, e-postutsending og regneark er ikkje implementerte.
+Hugo-nettside for registrering av utdelingar. Prisane er eksempel og må rettast i CMS før bruk. Logg, korrigering, e-postutsending og regneark er ikkje implementerte.
 
 ## Utvikling
 

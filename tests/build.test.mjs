@@ -56,6 +56,32 @@ test('logoen er tilgjengeleg på innlogging og i toppteksten', async () => {
   home.window.close();
 });
 
+test('kontaktinformasjon til administrator er i footeren på innlogging og verna sider', async () => {
+  for (const path of ['public/login/index.html', 'public/index.html', 'public/handlekorg/index.html']) {
+    const dom = new JSDOM(await readFile(path, 'utf8'));
+    const footer = dom.window.document.querySelector('footer');
+    assert.ok(footer.textContent.includes('Administrator'));
+    assert.ok(footer.querySelector('a[href="mailto:andreasbalevik@gmail.com"]'));
+    assert.ok(footer.querySelector('a[href="tel:+4795127723"]'));
+    dom.window.close();
+  }
+});
+
+test('feilmeldingar kjem før felta dei gjeld', async () => {
+  for (const [path, pairs] of [
+    ['public/login/index.html', [['#message', '#login'], ['#message', '#invite']]],
+    ['public/index.html', [['#quantity-error', '#product-quantity']]],
+    ['public/handlekorg/index.html', [['#status', '#search'], ['#search-error', '#search']]],
+  ]) {
+    const dom = new JSDOM(await readFile(path, 'utf8'));
+    for (const [message, field] of pairs) {
+      const document = dom.window.document;
+      assert.ok(document.querySelector(message).compareDocumentPosition(document.querySelector(field)) & 4);
+    }
+    dom.window.close();
+  }
+});
+
 test('prislista viser kategoriar, einingar og produkt utan pris', async () => {
   const dom = new JSDOM(await readFile('public/index.html', 'utf8'));
   const document = dom.window.document;

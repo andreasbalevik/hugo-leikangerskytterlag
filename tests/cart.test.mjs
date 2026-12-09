@@ -50,10 +50,10 @@ test('knappen stadfestar kvar tillegging og blir klar til bruk igjen', async () 
   assert.equal(check.hasAttribute('hidden'), false);
   assert.match(button.textContent, /Lagt i handlekorga/);
   assert.equal(window.document.querySelector('#cart-count').classList.contains('cart-updated'), true);
-  assert.equal(button.parentElement.querySelector('[role=status]').textContent, `1stk ${button.dataset.name} er lagt til`);
+  assert.equal(button.parentElement.querySelector('[role=status]').textContent, `${button.dataset.name}: 1 stk i handlekorga.`);
   addProduct(window, button);
   assert.equal(window.document.querySelector('#cart-count').textContent, '1');
-  assert.equal(button.parentElement.querySelector('[role=status]').textContent, `2stk ${button.dataset.name} er lagt til`);
+  assert.equal(button.parentElement.querySelector('[role=status]').textContent, `${button.dataset.name}: 2 stk i handlekorga.`);
   await new Promise(resolve => setTimeout(resolve, 1600));
   assert.equal(check.hasAttribute('hidden'), true);
   assert.match(button.textContent, /Legg i handlekorga/);
@@ -97,6 +97,7 @@ test('teljaren viser ulike produkt, ikkje samla mengd', async () => {
   addProduct(window, second, 2);
   assert.equal(window.document.querySelector('#cart-count').textContent, '2');
   assert.equal(window.document.querySelector('#cart-link').getAttribute('aria-label'), 'Handlekorg, 2 produkt');
+  assert.match(window.document.querySelector('#cart-link').textContent, /Handlekorg\s*2/);
   const cart = window.sessionStorage.getItem('handlekorg');
   const checkout = await page('public/handlekorg/index.html', cart);
   checkout.document.querySelector('#cart button').click();
@@ -152,7 +153,7 @@ test('produkt blir med til handlekorga, og blir berre fjerna etter vellukka inns
   const dialog = window.document.querySelector('#submission-dialog');
   const message = window.document.querySelector('#submission-message');
   assert.equal(dialog.open, true);
-  assert.match(message.textContent, /Sjekk Netlify før du prøver på nytt/);
+  assert.match(message.textContent, /Kontakt administratoren før du prøver på nytt/);
   assert.equal(message.classList.contains('distribution-error'), true);
   assert.equal(window.document.querySelector('#submission-retry'), null);
   assert.match(window.document.querySelector('#selected').textContent, /Ola/);
@@ -195,7 +196,7 @@ test('etter feil kan ein lukke og sende på nytt med same innhald', async () => 
   const message = window.document.querySelector('#submission-message');
   const close = window.document.querySelector('#submission-close');
   const dialog = window.document.querySelector('#submission-dialog');
-  assert.match(message.textContent, /Sjekk Netlify/);
+  assert.match(message.textContent, /Kontakt administratoren før du prøver på nytt/);
   assert.equal(window.document.activeElement, close);
   close.click();
   assert.equal(dialog.open, false);
@@ -203,7 +204,7 @@ test('etter feil kan ein lukke og sende på nytt med same innhald', async () => 
   await tick();
   assert.equal(requests, 2);
   assert.equal(dialog.open, true);
-  assert.match(message.textContent, /Sjekk Netlify/);
+  assert.match(message.textContent, /Kontakt administratoren før du prøver på nytt/);
   assert.equal(message.classList.contains('distribution-error'), true);
   assert.equal(window.sessionStorage.getItem('handlekorg'), cart);
   assert.match(window.document.querySelector('#selected').textContent, /Andreas/);
@@ -353,7 +354,7 @@ test('produktet blir fjerna når talet går til null', async () => {
   const window = await page('public/handlekorg/index.html', cart);
   window.document.querySelector('#cart button').click();
   assert.equal(window.document.querySelector('#cart-count').textContent, '0');
-  assert.equal(window.document.querySelector('#cart').textContent, 'Handlekorga er tom.');
+  assert.equal(window.document.querySelector('#cart').textContent, 'Handlekorga er tom. Gå tilbake til produkta for å leggje til varer.');
   assert.match(window.document.querySelector('#cart-feedback').textContent, /Kuler er fjerna/);
   assert.equal(window.sessionStorage.getItem('handlekorg'), '[]');
   assert.equal(window.document.activeElement.id, 'cart-title');

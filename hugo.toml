@@ -13,6 +13,15 @@ disableKinds = ['sitemap']
   logo = 'leikanger_skytterlag.png'
   logo_title = true
 
+[[params.footer.columns]]
+  title = 'Administrator'
+  [[params.footer.columns.links]]
+    label = 'andreasbalevik@gmail.com'
+    url = 'mailto:andreasbalevik@gmail.com'
+  [[params.footer.columns.links]]
+    label = '+47 951 27 723'
+    url = 'tel:+4795127723'
+
 [params.design]
   dominant = '#F7F8FA'
   surface = '#EFF1F3'

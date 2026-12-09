@@ -45,7 +45,7 @@ function renderCart() {
   if (!cartElement) return true;
 
   cartElement.replaceChildren();
-  if (!cart.size) cartElement.textContent = 'Handlekorga er tom.';
+  if (!cart.size) cartElement.textContent = 'Handlekorga er tom. Gå tilbake til produkta for å leggje til varer.';
   for (const [name, item] of cart) {
     const row = document.createElement('div');
     row.className = 'cart-row';
@@ -122,7 +122,7 @@ if (productDialog) {
     if (!Number.isSafeInteger(amount) || amount < 1 || !Number.isSafeInteger(item.quantity + amount)
       || !Number.isSafeInteger(currentCents + Math.round(item.price * 100) * amount)) {
       quantity.setAttribute('aria-invalid', 'true');
-      quantityError.textContent = 'Skriv inn eit heiltal større enn null som ikkje gjer summen for stor.';
+      quantityError.textContent = 'Skriv inn eit heilt tal på minst 1. Er talet svært stort, prøv med eit mindre tal.';
       quantity.focus();
       return;
     }
@@ -139,7 +139,7 @@ if (productDialog) {
     cartCount.classList.remove('cart-updated');
     void cartCount.offsetWidth;
     cartCount.classList.add('cart-updated');
-    activeButton.parentElement.querySelector('.add-status').textContent = `${item.quantity}${item.unit || 'stk'} ${name} er lagt til`;
+    activeButton.parentElement.querySelector('.add-status').textContent = `${name}: ${item.quantity} ${item.unit || 'stk'} i handlekorga.`;
     const button = activeButton;
     clearTimeout(feedbackTimers.get(button));
     feedbackTimers.set(button, setTimeout(() => {
@@ -252,7 +252,7 @@ if (form) {
       if (!renderCart()) submissionMessage.textContent += ' Handlekorga kunne ikkje tømmast i nettlesaren. Ikkje send utdelinga på nytt.';
     } catch {
       submissionTitle.textContent = 'Innsendinga kunne ikkje stadfestast';
-      submissionMessage.textContent = 'Sjekk Netlify før du prøver på nytt, slik at utdelinga ikkje blir registrert to gonger. Handlekorga er bevart.';
+      submissionMessage.textContent = 'Kontakt administratoren før du prøver på nytt. Utdelinga kan vere registrert, og eit nytt forsøk kan registrere ho to gonger. Handlekorga er bevart.';
       submissionMessage.classList.add('distribution-error');
     }
     finally {
