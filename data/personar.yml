@@ -3,6 +3,10 @@ personar:
     epost: andreasbalevik@gmail.com
     fodselsdato: 1993-11-10
     skyttarid: "2959567"
+  - fodselsdato: 1988-10-24
+    namn: Janne Marita Bergheim
+    epost: jmbergheim@hotmail.com
+    skyttarid: "2435907"
   - fodselsdato: 1968-03-23
     namn: Hans Christian Amundsen
     epost: benamund@gmail.com
@@ -15,7 +19,3 @@ personar:
     epost: olav.skarsbo@gmail.com
     fodselsdato: 1962-03-11
     skyttarid: "499731"
-  - fodselsdato: 1988-10-24
-    namn: Janne Marita Bergheim
-    epost: jmbergheim@hotmail.com
-    skyttarid: "2435907"
