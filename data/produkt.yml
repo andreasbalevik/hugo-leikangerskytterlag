@@ -24,16 +24,16 @@ produkt:
     eining: stk
     pris: 1.86
     sist_justert: 15.03.2026
-  - namn: SK Long Range Match
-    kategori: Kaliber .22
-    eining: stk
-    pris: 2.09
-    sist_justert: 10.05.2026
   - namn: SK Rifle Match
     kategori: Kaliber .22
     eining: stk
     pris: 2.05
     sist_justert: 22.01.2026
+  - namn: SK Long Range Match
+    kategori: Kaliber .22
+    eining: stk
+    pris: 2.09
+    sist_justert: 10.05.2026
   - namn: RWS Spesial Match
     kategori: Kaliber .22
     eining: stk
