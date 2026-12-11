@@ -3,15 +3,19 @@ personar:
     epost: andreasbalevik@gmail.com
     fodselsdato: 1993-11-10
     skyttarid: "2959567"
-  - namn: Olav Skarsbø
-    epost: olav.skarsbo@gmail.com
-    fodselsdato: 1962-03-11
-    skyttarid: "499731"
-  - namn: Kjell Nornes
-    epost: kjenor@live.no
-    skyttarid: "937664"
-    fodselsdato: 1973-11-15
   - fodselsdato: 1968-03-23
     namn: Hans Christian Amundsen
     epost: benamund@gmail.com
     skyttarid: "2645984"
+  - namn: Kjell Nornes
+    epost: kjenor@live.no
+    skyttarid: "937664"
+    fodselsdato: 1973-11-15
+  - namn: Olav Skarsbø
+    epost: olav.skarsbo@gmail.com
+    fodselsdato: 1962-03-11
+    skyttarid: "499731"
+  - fodselsdato: 1988-10-24
+    namn: Janne Marita Bergheim
+    epost: jmbergheim@hotmail.com
+    skyttarid: "2435907"
