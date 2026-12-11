@@ -23,3 +23,11 @@ personar:
     epost: olav.skarsbo@gmail.com
     fodselsdato: 1962-03-11
     skyttarid: "499731"
+  - fodselsdato: 1945-11-10
+    namn: Arvid Brennset
+    epost: abrennset@gmail.com
+    skyttarid: "498121"
+  - fodselsdato: 1996-01-01
+    namn: Jakob Holen Eikeland
+    skyttarid: "500355"
+    epost: jakobhe96@gmail.com
