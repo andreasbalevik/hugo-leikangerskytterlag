@@ -218,7 +218,8 @@ test('prislista viser lager, prisjustering og varetelling nederst i kortet', asy
 
 test('CMS-en krev fødselsdato og lèt varelager bli registrert per produkt', async () => {
   const config = await readFile('static/admin/config.yml', 'utf8');
-  assert.match(config, /name: fodselsdato, widget: date, required: true/);
+  assert.match(config, /name: fodselsdato, widget: datetime, date_format: 'YYYY-MM-DD', time_format: false, default: '', required: true/);
+  assert.equal(await readFile('public/admin/config.yml', 'utf8'), config, 'bygget skal publisere CMS-konfigurasjonen');
   assert.match(config, /name: lager, widget: number, value_type: int, min: 0, required: false/);
   assert.match(config, /name: varetelling, widget: string, required: false/);
 });

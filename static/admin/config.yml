@@ -35,4 +35,4 @@ collections:
               - {label: Namn, name: namn, widget: string}
               - {label: E-post, name: epost, widget: string, pattern: ['^[^\s@]+@[^\s@]+\.[^\s@]+$', 'Skriv ei gyldig e-postadresse.']}
               - {label: Skyttar-ID, name: skyttarid, widget: string, required: false}
-              - {label: Fødselsdato, name: fodselsdato, widget: date, required: true, hint: 'Obligatorisk. ÅÅÅÅ-MM-DD.'}
+              - {label: Fødselsdato, name: fodselsdato, widget: datetime, date_format: 'YYYY-MM-DD', time_format: false, default: '', required: true, hint: 'Obligatorisk fødselsdato. Vel dato i datofeltet.'}
