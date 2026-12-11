@@ -1,12 +1,13 @@
 personar:
   - namn: Andreas Balevik
     epost: andreasbalevik@gmail.com
-    fodselsdato: ""
+    fodselsdato: 1993-11-10
     skyttarid: "2959567"
   - namn: Olav Skarsbø
     epost: olav.skarsbo@gmail.com
-    fodselsdato: ""
+    fodselsdato: 1962-03-11
     skyttarid: "499731"
   - namn: Kjell Nornes
     epost: kjenor@live.no
     skyttarid: "937664"
+    fodselsdato: 1973-11-15
