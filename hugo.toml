@@ -12,6 +12,7 @@ disableKinds = ['sitemap']
 [params]
   logo = 'leikanger_skytterlag.png'
   logo_title = true
+  theme_color = '#343e49'
 
 [[params.footer.columns]]
   title = 'Eksport'
