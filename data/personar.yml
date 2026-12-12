@@ -83,6 +83,10 @@ personar:
     namn: Kjell Næss
     epost: kjell.nass@gmail.com
     skyttarid: "499509"
+  - fodselsdato: 2002-09-13
+    namn: Tor Magne Eiken Oppedal
+    epost: Tormeo13@gmail.com
+    skyttarid: "502203"
   - namn: Olav Skarsbø
     epost: olav.skarsbo@gmail.com
     fodselsdato: 1962-03-11
