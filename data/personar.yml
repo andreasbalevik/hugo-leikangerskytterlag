@@ -35,6 +35,10 @@ personar:
     namn: Svein Kåre Furre
     epost: skf@agnitio.no
     skyttarid: "498105"
+  - fodselsdato: 2009-03-26
+    namn: Johan Gjerløw
+    epost: gjerlowmagne@hotmail.com
+    skyttarid: "2718930"
   - namn: Kjell Nornes
     epost: kjenor@live.no
     skyttarid: "937664"
@@ -43,7 +47,11 @@ personar:
     epost: olav.skarsbo@gmail.com
     fodselsdato: 1962-03-11
     skyttarid: "499731"
-  - fodselsdato: 2009-03-26
-    namn: Johan Gjerløw
-    epost: gjerlowmagne@hotmail.com
-    skyttarid: "2718930"
+  - fodselsdato: 1999-05-19
+    namn: Maia Vetti Grøndal
+    epost: maia99@hotmail.no
+    skyttarid: "341354"
+  - fodselsdato: 1950-06-07
+    namn: Knut Grinde
+    epost: knut.grinde@outlook.com
+    skyttarid: "498584"
