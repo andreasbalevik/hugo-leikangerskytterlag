@@ -56,6 +56,9 @@ disableKinds = ['sitemap']
     source = 'assets'
     target = 'assets'
   [[module.mounts]]
+    source = 'themes/balevikit-tailwindcss-hugo-theme/static/fonts'
+    target = 'assets/login/fonts'
+  [[module.mounts]]
     source = 'hugo_stats.json'
     target = 'assets/notwatching/hugo_stats.json'
     disableWatch = true
