@@ -75,6 +75,10 @@ personar:
     epost: kjenor@live.no
     skyttarid: "937664"
     fodselsdato: 1973-11-15
+  - fodselsdato: 1970-07-18
+    namn: Jørn Njøs
+    epost: jorn@njos.net
+    skyttarid: "498113"
   - namn: Olav Skarsbø
     epost: olav.skarsbo@gmail.com
     fodselsdato: 1962-03-11
