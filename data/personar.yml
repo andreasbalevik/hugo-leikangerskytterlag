@@ -79,6 +79,10 @@ personar:
     namn: Jørn Njøs
     epost: jorn@njos.net
     skyttarid: "498113"
+  - fodselsdato: 1957-03-01
+    namn: Kjell Næss
+    epost: kjell.nass@gmail.com
+    skyttarid: "499509"
   - namn: Olav Skarsbø
     epost: olav.skarsbo@gmail.com
     fodselsdato: 1962-03-11
