@@ -47,6 +47,10 @@ personar:
     namn: Maia Vetti Grøndal
     epost: maia99@hotmail.no
     skyttarid: "341354"
+  - fodselsdato: 2021-04-29
+    namn: Gaute Eliassen Hamre
+    epost: Gauteeh@gmail.com
+    skyttarid: "2033124"
   - fodselsdato: 1960-08-11
     namn: Gunnar Hamre
     epost: gunnhamr@online.no
@@ -143,7 +147,3 @@ personar:
     namn: Sissel Husabø Ånneland
     epost: saannel@online.no
     skyttarid: "500512"
-  - fodselsdato: 2021-04-29
-    namn: Gaute Eliassen Hamre
-    epost: Gauteeh@gmail.com
-    skyttarid: "2033124"
