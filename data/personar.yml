@@ -99,6 +99,10 @@ personar:
     namn: Lars Jonny Røysum
     epost: larsjroysum@gmail.com
     skyttarid: "499681"
+  - namn: Olav Skarsbø
+    epost: olav.skarsbo@gmail.com
+    fodselsdato: 1962-03-11
+    skyttarid: "499731"
   - fodselsdato: 1972-09-09
     namn: Bjarne Sjøthun
     epost: bjarne@osland.no
@@ -107,7 +111,7 @@ personar:
     namn: Lukas Christensen Sjøthun
     epost: lchsj04@gmail.com
     skyttarid: "3146248"
-  - namn: Olav Skarsbø
-    epost: olav.skarsbo@gmail.com
-    fodselsdato: 1962-03-11
-    skyttarid: "499731"
+  - fodselsdato: 1975-05-09
+    namn: Gunn Peggy Svensøy
+    epost: Sau33@msn.com
+    skyttarid: "3140167"
