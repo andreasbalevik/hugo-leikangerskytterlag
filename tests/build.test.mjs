@@ -136,20 +136,43 @@ test('feilmeldingar kjem før felta dei gjeld', async () => {
   }
 });
 
+function parseProducts(yaml) {
+  return yaml.split(/^ *- namn: /m).slice(1).map(block => {
+    const unquote = value => value.replace(/^['"]|['"]$/g, '');
+    const field = key => {
+      const match = block.match(new RegExp(`^ +${key}: *(.*)$`, 'm'));
+      return match ? unquote(match[1].trim()) : '';
+    };
+    return { name: unquote(block.split('\n')[0].trim()), category: field('kategori'), unit: field('eining'), price: field('pris'), adjusted: field('sist_justert') };
+  });
+}
+
 test('prislista viser kategoriar, einingar og produkt utan pris', async () => {
+  const products = parseProducts(await readFile('data/produkt.yml', 'utf8'));
   const dom = new JSDOM(await readFile('public/index.html', 'utf8'));
   const document = dom.window.document;
-  assert.deepEqual([...document.querySelectorAll('.product-category > h2')].map(element => element.textContent), ['Kaliber .22', 'Tennhetter', 'Krutt', 'Kuler (spissar)', 'Ferdiglada patroner']);
-  assert.equal(document.querySelectorAll('.product-card').length, 33);
-  assert.equal(document.querySelectorAll('.price-missing').length, 3);
+  const squeezed = text => text.replace(/\s+/g, '');
+  assert.deepEqual([...document.querySelectorAll('.product-category > h2')].map(element => element.textContent), [...new Set(products.map(product => product.category))]);
   const cards = [...document.querySelectorAll('.product-card')];
-  const krutt = cards.find(card => card.querySelector('h3').textContent === 'Norma 19');
-  assert.match(krutt.textContent, /881,08 kr\s*\/ kg inkl\. mva/);
-  assert.match(krutt.textContent, /05\.12\.2025/);
-  assert.equal(krutt.querySelector('button').dataset.unit, 'kg');
-  const unavailable = cards.find(card => card.querySelector('h3').textContent === 'RWS 5333');
-  assert.match(unavailable.textContent, /Pris manglar/);
-  assert.equal(unavailable.querySelector('button'), null);
+  assert.equal(cards.length, products.length);
+  const card = name => cards.find(card => card.querySelector('h3').textContent === name);
+  const unpriced = products.filter(product => !product.price);
+  assert.equal(document.querySelectorAll('.price-missing').length, unpriced.length);
+  for (const product of products) {
+    const element = card(product.name);
+    assert.ok(element, `manglar kort for ${product.name}`);
+    if (!product.price) {
+      assert.match(element.textContent, /Pris manglar/, `${product.name}: manglande pris skal forklarast`);
+      assert.equal(element.querySelector('button'), null, `${product.name}: produkt utan pris skal ikkje kunne veljast`);
+      continue;
+    }
+    const price = `${Number(product.price).toFixed(2).replace('.', ',')} kr / ${product.unit} inkl. mva`;
+    assert.equal(squeezed(element.querySelector('.product-price').textContent), squeezed(price), `${product.name}: prisen skal visast med eining`);
+    const button = element.querySelector('.add-product');
+    assert.equal(Number(button.dataset.price), Number(product.price), `${product.name}: knappen skal ha prisen`);
+    assert.equal(button.dataset.unit, product.unit, `${product.name}: knappen skal ha eininga`);
+    if (product.adjusted) assert.ok(element.textContent.includes(product.adjusted), `${product.name}: datoen for prisjusteringa skal visast`);
+  }
   dom.window.close();
 });
 

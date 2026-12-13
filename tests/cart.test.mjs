@@ -13,10 +13,11 @@ function installDialogSupport(window) {
   window.HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new window.Event('close')); };
 }
 
-async function page(path, cart) {
+async function page(path, cart, people) {
   const html = await readFile(path, 'utf8');
   const dom = new JSDOM(html, { url: 'https://example.no/', runScripts: 'outside-only' });
   if (cart) dom.window.sessionStorage.setItem('handlekorg', cart);
+  if (people) dom.window.document.querySelector('#people').innerHTML = people;
   installDialogSupport(dom.window);
   dom.window.eval(script);
   return dom.window;
@@ -315,9 +316,10 @@ test('søket skil like namn med skyttar-ID og viser fødselsdato i staden', asyn
   window.close();
 });
 
-test('Andreas kan veljast som mottakar utan skyttar-ID', async () => {
+test('mottakar utan skyttar-ID kan veljast og sender tom skyttarid', async () => {
   const cart = JSON.stringify([['Kuler', { price: 100, quantity: 1 }]]);
-  const window = await page('public/handlekorg/index.html', cart);
+  const people = '<span data-name="Andreas Balevik" data-email="andreasbalevik@gmail.com" data-id="" data-fodselsdato="1993-11-10"></span>';
+  const window = await page('public/handlekorg/index.html', cart, people);
   const search = window.document.querySelector('#search');
   search.value = 'Andreas Balevik';
   search.dispatchEvent(new window.Event('input'));
