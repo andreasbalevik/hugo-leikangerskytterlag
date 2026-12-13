@@ -207,6 +207,14 @@ test('skjemaet oppgir felta Zapier treng', async () => {
 test('prislista viser lager, prisjustering og varetelling nederst i kortet', async () => {
   const path = 'data/produkt.yml';
   const original = await readFile(path, 'utf8');
+  // Produkta vert plukka frå registeret, ikkje hardkoda, slik at eit namnebytte
+  // eller ei datoredigering i CMS-et ikkje brest testen.
+  const products = parseProducts(original);
+  const priced = products.filter(product => product.price && product.adjusted);
+  const [withStock, outOfStock, withoutStock] = priced;
+  const withoutPrice = products.find(product => !product.price && !product.adjusted);
+  assert.ok(withStock && outOfStock && withoutStock, 'testen krev tre prislagde produkt med sist_justert i data/produkt.yml');
+  assert.ok(withoutPrice, 'testen krev eitt produkt utan pris og sist_justert i data/produkt.yml');
   const destination = await mkdtemp(join(tmpdir(), 'leikanger-lager-'));
   try {
     assert.equal(/^\s+(lager|varetelling):/m.test(original), false, 'testen krev at lager og varetelling ikkje er sette i data/produkt.yml');
@@ -214,24 +222,30 @@ test('prislista viser lager, prisjustering og varetelling nederst i kortet', asy
       new RegExp(`^( *- namn: "?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"?)$`, 'm'),
       `$1\n    ${line}`);
     const setStock = (yaml, name, amount) => addField(yaml, name, `lager: ${amount}`);
-    await writeFile(path, addField(setStock(setStock(original, 'Geco 22LR', 12), 'Norma TAC-22', 0), 'Geco 22LR', 'varetelling: 01.02.2026'));
+    await writeFile(path, addField(setStock(setStock(original, withStock.name, 12), outOfStock.name, 0), withStock.name, 'varetelling: 01.02.2026'));
     execFileSync('hugo', ['--minify', '--destination', destination], { stdio: 'pipe' });
     const dom = new JSDOM(await readFile(join(destination, 'index.html'), 'utf8'));
     const cards = [...dom.window.document.querySelectorAll('.product-card')];
     const card = name => cards.find(card => card.querySelector('h3').textContent === name);
     const stock = name => card(name).querySelector('.product-stock');
+    const stockText = name => stock(name).textContent.replace(/\s+/g, ' ').trim();
     const meta = name => card(name).querySelector('.product-meta');
+    const literal = value => new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     assert.equal(cards.length, [...cards].filter(card => card.querySelector('.product-stock')).length, 'alle kort skal vise lager');
-    assert.match(stock('Geco 22LR').textContent, /12 stk på lager/);
-    assert.equal(stock('Geco 22LR').classList.contains('is-out'), false);
-    assert.match(stock('Norma TAC-22').textContent, /0 stk på lager/);
-    assert.equal(stock('Norma TAC-22').classList.contains('is-out'), true);
-    assert.match(stock('Norma Match (Tidl. Norma 2)').textContent, /0 stk på lager/);
-    assert.equal(stock('Norma Match (Tidl. Norma 2)').classList.contains('is-out'), true);
-    assert.match(meta('Geco 22LR').textContent, /Pris justert: 25\.03\.2026/);
-    assert.match(meta('Geco 22LR').textContent, /Varetelling: 01\.02\.2026/);
-    assert.equal(meta('RWS 5333'), null, 'kort utan pris og datoar skal ikkje ha fot');
-    assert.ok(card('Geco 22LR').querySelector('.product-content').compareDocumentPosition(meta('Geco 22LR')) & 4, 'datoane skal stå nederst i kortet');
+    assert.equal(stockText(withStock.name), `12 ${withStock.unit} på lager`, `${withStock.name}: lageret skal visast`);
+    assert.equal(stock(withStock.name).classList.contains('is-out'), false, `${withStock.name}: produkt på lager skal ikkje markerast som tomt`);
+    assert.equal(stockText(outOfStock.name), `0 ${outOfStock.unit} på lager`, `${outOfStock.name}: tomt lager skal visast som null`);
+    assert.equal(stock(outOfStock.name).classList.contains('is-out'), true, `${outOfStock.name}: tomt lager skal markerast`);
+    assert.equal(stockText(withoutStock.name), `0 ${withoutStock.unit} på lager`, `${withoutStock.name}: manglande lager skal telje som null`);
+    assert.equal(stock(withoutStock.name).classList.contains('is-out'), true, `${withoutStock.name}: manglande lager skal markerast som tomt`);
+    assert.match(meta(withStock.name).textContent, literal(`Pris justert: ${withStock.adjusted}`), `${withStock.name}: justeringsdatoen frå registeret skal visast`);
+    assert.match(meta(withStock.name).textContent, /Varetelling: 01\.02\.2026/, 'vareteljinga skal visast');
+    // Foten heng saman med datoane, ikkje prisen: her er produktet utan både pris og
+    // datoar, så det skal korkje ha fot eller kunne leggjast i handlekorga.
+    // (Den generelle sjekken for alle prislause produkt ligg i testen ovanfor.)
+    assert.equal(meta(withoutPrice.name), null, `${withoutPrice.name}: kort utan pris og datoar skal ikkje ha fot`);
+    assert.equal(card(withoutPrice.name).querySelector('button'), null, `${withoutPrice.name}: produkt utan pris skal ikkje kunne veljast`);
+    assert.ok(card(withStock.name).querySelector('.product-content').compareDocumentPosition(meta(withStock.name)) & 4, 'datoane skal stå nederst i kortet');
     dom.window.close();
   } finally {
     await writeFile(path, original);
