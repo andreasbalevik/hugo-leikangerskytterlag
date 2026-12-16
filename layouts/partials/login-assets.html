@@ -1,0 +1,27 @@
+{{/*
+  Generates the login assets the static login page (static/login/index.html)
+  references: logo.webp and login/favicon-*.png. The icon/theme-color links
+  themselves are emitted by the theme (seo/meta.html from params.logo and
+  params.theme_color), so this partial no longer duplicates them.
+*/}}
+{{ $loginLogo := (resources.Get "leikanger_skytterlag.png").Resize "x160 webp" | resources.Copy "login/logo.webp" }}
+{{ $publishedLogo := $loginLogo.RelPermalink }}
+{{ $favicon := resources.Get "favicon.png" }}
+{{ range slice 16 32 48 96 144 192 512 }}
+  {{ $size := printf "%dx%d" . . }}
+  {{ $icon := $favicon.Resize $size | resources.Copy (printf "login/favicon-%s.png" $size) }}
+  {{ $publishedIcon := $icon.RelPermalink }}
+{{ end }}
+{{ $appleIcon := $favicon.Resize "180x180" | resources.Copy "login/apple-touch-icon.png" }}
+{{ $publishedAppleIcon := $appleIcon.RelPermalink }}
+<link rel="manifest" href="/manifest.webmanifest">
+{{/* Login assets stay under /login/, which is accessible before authentication. */}}
+{{ with resources.Get "css/styles.css" }}
+  {{ $opts := dict "inlineImports" true "optimize" (not hugo.IsDevelopment) }}
+  {{ $themeCSS := . | css.TailwindCSS $opts | minify }}
+  {{ $loginCSS := resources.FromString "login/css/styles.css" $themeCSS.Content }}
+  {{ $publishedCSS := $loginCSS.RelPermalink }}
+{{ end }}
+{{ range resources.Match "login/fonts/*" }}
+  {{ $publishedFont := .RelPermalink }}
+{{ end }}
